@@ -68,6 +68,13 @@ pre.trace.on{display:block}
 .fig svg{width:100%;height:auto;display:block;max-width:720px;margin:0 auto}
 .fig p{margin:10px;color:var(--muted);font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+/* barre d'aide à la saisie */
+.palette{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fffbea;border-top:1px solid #ecdc9a;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+.palette-in{max-width:1020px;margin:0 auto;padding:5px 16px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.9rem}
+.palette span.lbl{color:#6b5a00;font-weight:600;margin-right:4px}
+.palette button{font:inherit;padding:2px 9px;font-weight:500;font-size:.95rem;border:1.5px solid #c9b64b;border-radius:6px;color:#4d4100;background:#fff;cursor:pointer}
+.palette button:hover{background:#fff4c2}
+body{padding-bottom:64px}
 sub,sup{line-height:0}
 </style>
 </head>
@@ -184,6 +191,27 @@ sub,sup{line-height:0}
   <div class="step"><p><b>Fin du TP.</b> Clique sur « Enregistrer » en haut de la page pour conserver tes réponses dans un fichier : elles ne sont pas sauvegardées automatiquement.</p></div>
 </section>
 </main>
+
+<div class="palette" aria-label="Aide à la saisie">
+  <div class="palette-in">
+    <span class="lbl" title="Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer">Insérer dans la réponse :</span>
+    <button type="button" data-ins="→" title="Flèche de réaction">→</button>
+    <button type="button" data-ins="⇌" title="Double flèche">⇌</button>
+    <button type="button" data-ins="e⁻" title="Électron">e⁻</button>
+    <button type="button" data-ins="⁺" title="Exposant +">⁺</button>
+    <button type="button" data-ins="⁻" title="Exposant −">⁻</button>
+    <button type="button" data-ins="²⁺" title="Exposant 2+">²⁺</button>
+    <button type="button" data-ins="²⁻" title="Exposant 2−">²⁻</button>
+    <button type="button" data-ins="³⁺" title="Exposant 3+">³⁺</button>
+    <button type="button" data-ins="₂" title="Indice 2">₂</button>
+    <button type="button" data-ins="₃" title="Indice 3">₃</button>
+    <button type="button" data-ins="₄" title="Indice 4">₄</button>
+    <button type="button" data-ins="(aq)">(aq)</button>
+    <button type="button" data-ins="(s)">(s)</button>
+    <button type="button" data-ins="(ℓ)">(ℓ)</button>
+    <button type="button" data-ins="(g)">(g)</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -432,6 +460,24 @@ function setupSave(){
     fieldList().forEach(f=>{if(f.el)f.el.value='';});clearViews();say('Réponses effacées.');};
 }
 setupSave();
+
+/* ============ aide à la saisie (symboles) ============ */
+(function(){
+  let last=null;
+  document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'&&t.hasAttribute('data-k'))last=t;});
+  document.querySelectorAll('.palette button[data-ins]').forEach(b=>{
+    b.addEventListener('mousedown',e=>e.preventDefault());
+    b.addEventListener('click',()=>{
+      const el=last,st=document.getElementById('saveState');
+      if(!el){st.className='';st.textContent='Clique d’abord dans une zone de réponse, puis sur le symbole à insérer.';return;}
+      const ins=b.getAttribute('data-ins');let a=el.selectionStart,z=el.selectionEnd;
+      if(typeof a!=='number'){a=z=el.value.length;}
+      el.value=el.value.slice(0,a)+ins+el.value.slice(z);
+      const pos=a+ins.length;el.focus();try{el.setSelectionRange(pos,pos);}catch(e){}
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  });
+})();
 </script>
 </body>
 </html>
