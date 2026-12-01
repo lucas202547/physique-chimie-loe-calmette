@@ -157,6 +157,7 @@ sub,sup{line-height:0}
   <h3>Évolution des quantités de matière (expérience n°1)</h3>
   <p>Le graphique est tracé par l'application à partir des valeurs que tu as saisies pour l'expérience n°1 : lignes « initial » et « final » du tableau, et valeur de x<sub>max</sub>.</p>
   <div class="row"><button class="btn primary" id="plot1">📈 Tracer le graphique de l'expérience n°1</button><span class="muted" id="plot1Msg"></span></div>
+  <p class="muted" id="plot1Info"></p>
   <div class="fig" id="fig1" aria-live="polite"><p>Le graphique s'affichera ici.</p></div>
   <div class="q"><b>8. À quoi correspond le coefficient directeur de chaque droite ?</b><textarea data-k="q8" rows="3" placeholder="Ta réponse…"></textarea></div>
 </section>
@@ -281,6 +282,7 @@ document.getElementById('plot1').onclick=()=>{
   if(!ok){msg.textContent='Complète d\'abord les lignes « initial » et « final » du tableau de l\'expérience n°1 et la valeur de x_max (nombres seulement).';fig.innerHTML=FIGHINT1;return;}
   if(!(xmax>0)){msg.textContent='x_max doit être strictement positif pour tracer le graphique.';fig.innerHTML=FIGHINT1;return;}
   msg.textContent='';drawChart(fig,{title:'Expérience n°1 : évolution des quantités de matière',xmax,series:ser});
+  plot1Runs.push({numero:plot1Runs.length+1,x_max:xmax,quantites_umol:ser.map(o=>({espece:o.label,initial:o.v0,final:o.v1}))});updatePlot1();
 };
 
 /* ============ script Python (affichage + simulation) ============ */
@@ -341,7 +343,8 @@ document.getElementById('code').innerHTML=PY.map((l,i)=>'<div class="cl"><span c
 
 const PYF='TP_avancement.py';
 function trace(line,kind,msg){return 'Traceback (most recent call last):\n  File "'+PYF+'", line '+line+', in <module>\n    '+PY[line-1].replace(/\{\{(\w+)\}\}/,(m,id)=>($k(id).value||'')).trim()+'\n'+kind+': '+msg;}
-let pyRuns=[];
+let pyRuns=[],plot1Runs=[];
+function updatePlot1(){const n=plot1Runs.length;document.getElementById('plot1Info').textContent=n?('Tracés du graphique n°1 enregistrés dans ton fichier : '+n+'.'):'';}
 function updateRuns(){const n=pyRuns.length;document.getElementById('pyRunsInfo').textContent=n?('Exécutions du script enregistrées dans ton fichier : '+n+'.'):'';}
 function runPython(){
   const err=document.getElementById('pyErr'),fig=document.getElementById('pyFig');
@@ -378,7 +381,7 @@ function runPython(){
 }
 document.getElementById('runPy').onclick=runPython;
 
-function clearViews(){document.getElementById('fig1').innerHTML=FIGHINT1;document.getElementById('plot1Msg').textContent='';document.getElementById('pyFig').innerHTML=FIGHINT2;const e=document.getElementById('pyErr');e.classList.remove('on');e.textContent='';pyRuns=[];updateRuns();}
+function clearViews(){document.getElementById('fig1').innerHTML=FIGHINT1;document.getElementById('plot1Msg').textContent='';document.getElementById('pyFig').innerHTML=FIGHINT2;const e=document.getElementById('pyErr');e.classList.remove('on');e.textContent='';pyRuns=[];updateRuns();plot1Runs=[];updatePlot1();}
 
 /* ============ enregistrement, import, effacement ============ */
 // Pas de sauvegarde automatique ni de localStorage : les réponses ne sont conservées que par « Enregistrer ».
@@ -431,7 +434,7 @@ function setupSave(){
     const t=parisNow(),tp=numTp.value.trim();
     const data={identifiant_tp:TP_ID,version:TP_VERSION,numero_tp:tp,numero_poste:pn,date_heure:t.iso,
       reponses:fieldList().map(f=>({id:f.id,intitule:f.intitule,reponse:f.el?f.el.value:''})),
-      executions_python:pyRuns.map(r=>Object.assign({},r))};
+      executions_python:pyRuns.map(r=>Object.assign({},r)),traces_graphique_exp1:plot1Runs.map(r=>Object.assign({},r))};
     const tpSeg=tp.replace(/[^A-Za-z0-9-]+/g,'');
     const fname=`${tpSeg?'TP_'+tpSeg+'_':''}poste${pn}_${t.jour}_${t.hm}.json`;
     const text=JSON.stringify(data,null,2);
@@ -454,6 +457,7 @@ function setupSave(){
     fieldList().forEach(x=>{if(x.el){const v=map.get(x.id);x.el.value=v==null?'':String(v);}});
     clearViews();
     if(Array.isArray(d.executions_python)){pyRuns=d.executions_python.filter(r=>r&&typeof r==='object');updateRuns();}
+    if(Array.isArray(d.traces_graphique_exp1)){plot1Runs=d.traces_graphique_exp1.filter(r=>r&&typeof r==='object');updatePlot1();}
     say('✓ Réponses du fichier « '+f.name+' » importées.');
   };
   const fi=document.getElementById('fileIn');
