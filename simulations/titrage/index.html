@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation d'un titrage colorimétrique</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#d6dbe6;--accent:#1f5fa8;--accent-soft:#e8f0fb;--green:#15803d;--green-soft:#e9f7ee;--warm:#b45309;--warm-soft:#fdf3e4;--ok:#1e7d3a;--ok-soft:#e5f5ea;--ko:#b3261e;--ko-soft:#fdecea}
+*{box-sizing:border-box}
+html{font-size:15px}
+body{margin:0;padding:2px;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);line-height:1.5;background:transparent}
+h2{margin:0 0 6px;font-size:1.05rem;color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.top label{font-weight:600;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%;min-width:0}
+.top select{min-width:0;max-width:100%}
+select,input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin:8px 0}
+.card p{margin:3px 0}
+.eq{text-align:center;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:1.05rem;margin:4px 0}
+.grid{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
+#scene{width:100%;max-width:310px;height:auto;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+.ln{fill:none;stroke:#111;stroke-width:1}
+.lnw{fill:#fff;stroke:#111;stroke-width:1}
+.lab{font-size:10px;fill:#111}
+.tick{stroke:#111;stroke-width:.7}
+.ctl{margin-top:8px}
+.ctl .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.ctl input[type=range]{flex:1 1 150px;min-width:120px}
+button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;background:#fff;color:var(--ink)}
+button:hover{filter:brightness(.96)}
+button.pri{background:var(--green);border-color:var(--green);color:#fff}
+button.sec{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--accent);font-weight:600}
+button.warn{background:var(--warm-soft);border-color:var(--warm-soft);color:var(--warm);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.read{background:var(--ink);color:#fff;border-radius:8px;padding:7px 12px;font-size:1.1rem;font-weight:700;text-align:center}
+.pn{margin-top:8px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:#fff}
+th,td{border:1px solid #9aa5b8;padding:5px 8px;text-align:center}
+thead th{background:var(--accent-soft);color:var(--accent)}
+td.l,th.l{text-align:left}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.state{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;padding:7px 12px;margin:8px 0}
+.state.eqv{border-color:var(--warm);background:var(--warm-soft)}
+.lg{display:inline-block;margin:0 10px 2px 0;padding-top:3px;font-size:.88rem}
+.fld{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:7px 0}
+.fld input[type=text]{width:84px}
+.fld .unit{color:var(--muted)}
+.fb{margin-top:8px}
+.fb div{padding:6px 10px;border-radius:6px;margin-top:4px}
+.fb .ok{background:var(--ok-soft);color:var(--ok)}
+.fb .ko{background:var(--ko-soft);color:var(--ko)}
+.fb .info{background:var(--accent-soft);color:var(--accent)}
+.good{border-color:var(--ok)!important;background:var(--ok-soft)!important}
+.bad{border-color:var(--ko)!important;background:var(--ko-soft)!important}
+.small{font-size:.85rem;color:var(--muted)}
+.hid{display:none!important}
+#modal{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,30,50,.45);z-index:20;align-items:center;justify-content:center;padding:14px}
+#modal.show{display:flex}
+#modal .box{background:#fff;border-radius:10px;padding:16px 18px;max-width:420px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#modal .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.msg{margin-top:6px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="sim">
+  <div class="top">
+    <label>Titrage <select id="sc"></select></label>
+    <label>Mode <select id="mode">
+      <option value="explo">Exploration (concentration connue)</option>
+      <option value="dosage">Dosage (concentration inconnue)</option>
+    </select></label>
+  </div>
+  <div class="card" id="info"></div>
+  <div class="grid">
+    <div class="col-l">
+      <svg id="scene" viewBox="0 0 310 580" role="img" aria-label="Montage de titrage : burette graduée, bécher et turbulent sur un agitateur magnétique">
+        <defs>
+          <clipPath id="clipBu"><rect x="138" y="60" width="24" height="308"/></clipPath>
+          <clipPath id="clipBk"><rect x="96" y="431" width="108" height="83"/></clipPath>
+        </defs>
+        <!-- potence -->
+        <rect class="lnw" x="30" y="562" width="268" height="8"/>
+        <rect class="lnw" x="251" y="40" width="8" height="522"/>
+        <rect class="lnw" x="163" y="196" width="88" height="8"/>
+        <polygon class="lnw" points="255,189 267,200 255,211 243,200"/>
+        <!-- liquide de la burette -->
+        <g clip-path="url(#clipBu)">
+          <rect id="buBase" x="138" y="60" width="24" height="308" fill="#cfe6f7" fill-opacity=".6"/>
+          <rect id="buCol" x="138" y="60" width="24" height="308" fill="#fff" fill-opacity="0"/>
+          <rect id="buMask" x="138" y="60" width="24" height="0" fill="#fff"/>
+        </g>
+        <polygon id="tipLiq" points="145,378 155,378 151,411 149,411" fill="#cfe6f7" fill-opacity=".6"/>
+        <!-- burette -->
+        <rect class="ln" x="137" y="44" width="26" height="324"/>
+        <g id="ticks"></g>
+        <rect class="lnw" x="140" y="368" width="20" height="10"/>
+        <line class="ln" x1="160" y1="373" x2="176" y2="373"/>
+        <rect class="lnw" x="174" y="369" width="6" height="8"/>
+        <polygon class="ln" points="144,378 156,378 151,412 149,412"/>
+        <rect class="lnw" x="133" y="190" width="34" height="20"/>
+        <line class="ln" x1="150" y1="190" x2="150" y2="210"/>
+        <!-- bécher -->
+        <g clip-path="url(#clipBk)">
+          <rect id="bkBase" x="96" y="470" width="108" height="44" fill="#cfe6f7" fill-opacity=".6"/>
+          <rect id="bkCol" x="96" y="470" width="108" height="44" fill="#fff" fill-opacity="0"/>
+          <circle id="blob" cx="150" cy="478" r="10" fill="#fc0" fill-opacity="0"/>
+        </g>
+        <path class="ln" d="M93 428 L96 431 L96 515 L204 515 L204 431 L207 428"/>
+        <!-- turbulent -->
+        <rect id="barOff" x="134" y="503" width="32" height="7" rx="3" fill="#fff" stroke="#111" stroke-width="1"/>
+        <rect id="barOn" x="134" y="503" width="32" height="7" rx="3" fill="#fff" stroke="#111" stroke-width="1" class="hid">
+          <animate attributeName="x" values="134;146;134" dur="0.5s" repeatCount="indefinite"/>
+          <animate attributeName="width" values="32;8;32" dur="0.5s" repeatCount="indefinite"/>
+        </rect>
+        <!-- agitateur -->
+        <rect class="lnw" x="80" y="515" width="140" height="47"/>
+        <circle class="lnw" cx="110" cy="540" r="11"/><circle class="lnw" cx="190" cy="540" r="11"/>
+        <line class="ln" x1="110" y1="531" x2="110" y2="540"/><line class="ln" x1="190" y1="531" x2="190" y2="540"/>
+        <rect class="lnw" x="145" y="531" width="10" height="18"/>
+        <!-- filet et goutte -->
+        <line id="stream" x1="150" y1="412" x2="150" y2="470" stroke="#fc0" stroke-width="2.4" class="hid"/>
+        <circle id="drop" cx="150" cy="416" r="3.2" fill="#fc0" style="opacity:0"/>
+        <!-- étiquettes -->
+        <g class="lab">
+          <text x="6" y="98">Burette</text><text x="6" y="110">graduée</text>
+          <line class="tick" x1="52" y1="104" x2="136" y2="104"/>
+          <text x="6" y="190">Pince</text><line class="tick" x1="34" y1="195" x2="132" y2="200"/>
+          <text x="6" y="456">Bécher</text><line class="tick" x1="42" y1="452" x2="95" y2="452"/>
+          <text x="6" y="492">Turbulent</text><line class="tick" x1="52" y1="496" x2="136" y2="506"/>
+          <text x="6" y="546">Agitateur</text><text x="6" y="558">magnétique</text>
+          <line class="tick" x1="50" y1="545" x2="80" y2="540"/>
+          <text x="262" y="320">Potence</text>
+        </g>
+      </svg>
+      <div class="ctl">
+        <div class="row"><label for="vol" style="font-weight:600">Volume versé</label>
+          <input type="range" id="vol" min="0" max="50" step="0.05" value="0" aria-label="Volume de titrant versé en millilitres"></div>
+        <div class="row">
+          <button class="pri" id="bDrop" type="button">+ 1 goutte (0,05 mL)</button>
+          <button class="sec" id="b05" type="button">+ 0,5 mL</button>
+          <button class="sec" id="b1" type="button">+ 1 mL</button>
+          <button class="sec" id="b5" type="button">+ 5 mL</button>
+        </div>
+        <div class="row">
+          <button class="warn" id="bHold" type="button">Maintenir pour verser en continu</button>
+          <button id="bReset" type="button">Recommencer</button>
+        </div>
+        <div class="row"><label><input type="checkbox" id="stir" checked> Agitation magnétique</label></div>
+      </div>
+    </div>
+    <div class="col-r">
+      <div class="read" id="read" aria-live="polite"></div>
+      <div class="card" id="obs"></div>
+      <div id="explo" class="pn"></div>
+      <div id="dosage" class="pn hid">
+        <div class="card">
+          <h2>À vous de doser</h2>
+          <p>La concentration <i>C</i><sub>A</sub> de la solution titrée est <b>inconnue</b>. Versez le titrant, repérez l'équivalence d'après le changement de couleur (goutte à goutte près de l'équivalence), puis relevez le volume équivalent <i>V</i><sub>E</sub> et calculez <i>C</i><sub>A</sub>.</p>
+          <div class="fld"><label for="inVE"><i>V</i><sub>E</sub> relevé :</label><input type="text" id="inVE" inputmode="decimal" autocomplete="off"><span class="unit">mL</span></div>
+          <div class="fld"><label for="inM"><i>C</i><sub>A</sub> =</label><input type="text" id="inM" inputmode="decimal" autocomplete="off" aria-label="Mantisse de C A"><span class="unit">.10</span><input type="text" id="inE" inputmode="numeric" autocomplete="off" aria-label="Exposant de dix" style="width:56px"><span class="unit">mol·L<sup>−1</sup></span></div>
+          <div class="row" style="display:flex;flex-wrap:wrap;gap:6px">
+            <button class="pri" id="bCheck" type="button">Vérifier</button>
+            <button class="sec" id="bNew" type="button">Nouvelle solution à doser</button>
+            <button class="warn" id="bReveal" type="button">Afficher la correction</button>
+          </div>
+          <div class="fb" id="fb" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="display:flex;flex-wrap:wrap;gap:6px">
+            <button id="bSave" type="button">Enregistrer</button>
+            <button id="bLoad" type="button">Importer mes réponses d'un jour précédent</button>
+            <button id="bClear" type="button">Effacer mes réponses</button>
+            <input type="file" id="fileIn" accept=".json,application/json" class="hid">
+          </div>
+          <div class="msg" id="svmsg" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box"><div id="mdMsg"></div><div class="btns"><button id="mdNo" type="button">Annuler</button><button id="mdOk" type="button" class="pri"></button></div></div></div>
+<script>
+(function(){
+'use strict';
+var APP_ID='simulation-titrage', APP_VERSION=1, DROP=0.05, VMAX=50;
+var SUB={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','−':'₋'};
+var SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻'};
+function uni(s){
+  return s.replace(/<sub>(.*?)<\/sub>/g,function(m,a){return a.split('').map(function(c){return SUB[c]||c;}).join('');})
+          .replace(/<sup>(.*?)<\/sup>/g,function(m,a){return a.split('').map(function(c){return SUP[c]||c;}).join('');})
+          .replace(/<[^>]+>/g,'');
+}
+function $(id){return document.getElementById(id);}
+function fx(x,d){return x.toFixed(d).replace('.',',');}
+function sig(x,n){if(x===0)return '0';var e=Math.floor(Math.log10(Math.abs(x)));return x.toFixed(Math.max(0,n-1-e)).replace('.',',');}
+function sci(x,d){
+  if(x===0)return '0';
+  var e=Math.floor(Math.log10(Math.abs(x))),m=x/Math.pow(10,e),ms=m.toFixed(d);
+  if(parseFloat(ms)>=10){m/=10;e++;ms=m.toFixed(d);}
+  return ms.replace('.',',')+'.10<sup>'+(e<0?'−':'')+Math.abs(e)+'</sup>';
+}
+function q3(x){return x===0?'0':sig(x,3);}
+function val(x,n){return (x>=0.01&&x<1000)?sig(x,n):sci(x,n-1);}
+function frac(a,b){return '<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>';}
+function r3(v){return Math.round(v*1000)/1000;}
+
+/* ---------- Données des titrages ---------- */
+var SC=[
+ {id:'generique',label:'Exemple générique : A + 2 B → AB₂',
+  eq:'A(aq) + 2 B(aq) → AB<sub>2</sub>(aq)',
+  A:'A',B:'B',a:1,b:2,prod:[{h:'AB<sub>2</sub>',c:1}],
+  CB:0.20,VA:100.0,CA:5.00e-3,mode:'appear',col:[245,190,0],colName:'jaune',
+  titree:'solution S<sub>A</sub> contenant l\'espèce A (incolore)',titrante:'solution S<sub>B</sub> contenant l\'espèce B (jaune)',
+  repere:'apparition d\'une coloration jaune persistante (B est la seule espèce colorée)'},
+ {id:'thiosulfate',label:'n°11 — Ions thiosulfate titrés par le diiode',
+  eq:'2 S<sub>2</sub>O<sub>3</sub><sup>2−</sup>(aq) + I<sub>2</sub>(aq) → S<sub>4</sub>O<sub>6</sub><sup>2−</sup>(aq) + 2 I<sup>−</sup>(aq)',
+  A:'S<sub>2</sub>O<sub>3</sub><sup>2−</sup>',B:'I<sub>2</sub>',a:2,b:1,prod:[{h:'S<sub>4</sub>O<sub>6</sub><sup>2−</sup>',c:1},{h:'I<sup>−</sup>',c:2}],
+  CB:0.100,VA:20.0,CA:0.156,mode:'appear',col:[222,140,30],colName:'jaune-orangé',
+  titree:'solution S<sub>1</sub> d\'ions thiosulfate (incolore)',titrante:'solution S<sub>2</sub> de diiode I<sub>2</sub>(aq) (seule espèce colorée)',
+  repere:'apparition d\'une coloration jaune-orangé persistante (diiode en excès)'},
+ {id:'so2',label:'n°18 — Dioxyde de soufre titré par les ions permanganate',
+  eq:'2 MnO<sub>4</sub><sup>−</sup>(aq) + 5 SO<sub>2</sub>(aq) + 2 H<sub>2</sub>O(ℓ) → 2 Mn<sup>2+</sup>(aq) + 5 SO<sub>4</sub><sup>2−</sup>(aq) + 4 H<sup>+</sup>(aq)',
+  A:'SO<sub>2</sub>',B:'MnO<sub>4</sub><sup>−</sup>',a:5,b:2,prod:[{h:'Mn<sup>2+</sup>',c:2},{h:'SO<sub>4</sub><sup>2−</sup>',c:5},{h:'H<sup>+</sup>',c:4}],
+  CB:1.00e-4,VA:50.0,CA:5.40e-5,mode:'appear',col:[165,30,150],colName:'rose',
+  titree:'solution S<sub>0</sub> de dioxyde de soufre (incolore)',titrante:'solution de permanganate de potassium (violette)',
+  repere:'persistance d\'une coloration rose (ions permanganate en excès)'},
+ {id:'citrique',label:'n°6 — Acide citrique titré par les ions hydroxyde (avec indicateur coloré)',
+  eq:'AH<sub>3</sub>(aq) + 3 HO<sup>−</sup>(aq) → A<sup>3−</sup>(aq) + 3 H<sub>2</sub>O(ℓ)',
+  A:'AH<sub>3</sub>',B:'HO<sup>−</sup>',a:1,b:3,prod:[{h:'A<sup>3−</sup>',c:1},{h:'H<sub>2</sub>O',c:3}],
+  CB:2.5e-3,VA:10.0,CA:1.15e-3,mode:'indicator',col:[225,40,130],colName:'rose',
+  titree:'solution d\'acide citrique (incolore) + quelques gouttes d\'indicateur coloré',titrante:'solution d\'hydroxyde de sodium (incolore)',
+  repere:'virage de l\'indicateur coloré : le bécher passe de l\'incolore au rose (toutes les espèces du titrage sont incolores)'},
+ {id:'diiode',label:'n°15 — Diiode restant titré par les ions thiosulfate',
+  eq:'I<sub>2</sub>(aq) + 2 S<sub>2</sub>O<sub>3</sub><sup>2−</sup>(aq) → 2 I<sup>−</sup>(aq) + S<sub>4</sub>O<sub>6</sub><sup>2−</sup>(aq)',
+  A:'I<sub>2</sub>',B:'S<sub>2</sub>O<sub>3</sub><sup>2−</sup>',a:1,b:2,prod:[{h:'I<sup>−</sup>',c:2},{h:'S<sub>4</sub>O<sub>6</sub><sup>2−</sup>',c:1}],
+  CB:5.00e-3,VA:25.0,CA:1.30e-3,mode:'disappear',col:[205,120,20],colName:'jaune-brun',
+  titree:'mélange (jus de fruit + diiode en excès) contenant I<sub>2</sub>(aq), coloré',titrante:'solution de thiosulfate de sodium (incolore)',
+  repere:'disparition de la coloration jaune-brun du diiode'}
+];
+
+/* ---------- État ---------- */
+var st={sc:0,mode:'explo',k:100,V:0,stir:true,revealed:false,hold:null};
+function S(){
+  var d=SC[st.sc],c=Number((d.CA*st.k/100).toPrecision(3));
+  return {d:d,CA:c,CB:d.CB,VA:d.VA,a:d.a,b:d.b};
+}
+function VE(s){return s.b*(s.CA*s.VA)/(s.a*s.CB);}   /* mL */
+function amounts(s,V){
+  var nA0=s.CA*s.VA/1000,nBadd=s.CB*V/1000,x=Math.min(nA0/s.a,nBadd/s.b),nA=nA0-s.a*x,nB=nBadd-s.b*x;
+  if(Math.abs(nA)<1e-15)nA=0; if(Math.abs(nB)<1e-15)nB=0;
+  return {nA0:nA0,nBadd:nBadd,x:x,nA:Math.max(nA,0),nB:Math.max(nB,0)};
+}
+function alpha(s,V){
+  var q=amounts(s,V),Vt=(s.VA+V)/1000,ve=VE(s),d=s.d;
+  if(d.mode==='appear'){
+    var cv=(s.CB*DROP/1000/((s.VA+ve)/1000))/0.4,ce=q.nB/Vt;
+    return 1-Math.exp(-ce/cv);
+  }
+  if(d.mode==='disappear'){
+    var ca=q.nA/Vt,c0=s.CA;
+    return (1-Math.exp(-12*ca/c0))/(1-Math.exp(-12));
+  }
+  var cth=(s.CB*DROP/1000/((s.VA+ve)/1000))*0.8,ce2=q.nB/Vt,t=(ce2-0.5*cth)/(1.1*cth);
+  t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);
+}
+function eqState(s,V){
+  var ve=VE(s);
+  if(V<ve-0.001)return -1; if(V>ve+0.001)return 1; return 0;
+}
+
+/* ---------- Scène ---------- */
+var NS='http://www.w3.org/2000/svg';
+(function ticks(){
+  var g=$('ticks'),i,y,l,t;
+  for(i=0;i<=50;i++){
+    y=60+6*i; l=(i%10===0)?9:(i%5===0)?6:3;
+    t=document.createElementNS(NS,'line');t.setAttribute('class','tick');
+    t.setAttribute('x1',162);t.setAttribute('x2',162-l);t.setAttribute('y1',y);t.setAttribute('y2',y);g.appendChild(t);
+    if(i%10===0){var tx=document.createElementNS(NS,'text');tx.setAttribute('class','lab');tx.setAttribute('x',168);tx.setAttribute('y',y+3.5);tx.setAttribute('style','font-size:9px');tx.textContent=String(i);g.appendChild(tx);}
+  }
+})();
+function rgb(c,a){return 'rgb('+c[0]+','+c[1]+','+c[2]+')';}
+function surfaceY(V){return 515-(38+0.28*V);}
+function renderScene(s,V){
+  var d=s.d,a=alpha(s,V),y0=60+6*V,col=d.col;
+  /* burette */
+  var titColored=(d.mode==='appear');
+  $('buMask').setAttribute('y',60);$('buMask').setAttribute('height',Math.max(0,6*V));
+  $('buCol').setAttribute('fill',titColored?rgb(col):'#fff');$('buCol').setAttribute('fill-opacity',titColored?0.85:0);
+  $('tipLiq').setAttribute('fill',titColored?rgb(col):'#cfe6f7');$('tipLiq').setAttribute('fill-opacity',titColored?0.85:0.6);
+  /* bécher */
+  var ys=surfaceY(V);
+  $('bkBase').setAttribute('y',ys);$('bkBase').setAttribute('height',515-ys);
+  $('bkCol').setAttribute('y',ys);$('bkCol').setAttribute('height',515-ys);
+  $('bkCol').setAttribute('fill',rgb(col));$('bkCol').setAttribute('fill-opacity',(a*0.9).toFixed(3));
+  $('stream').setAttribute('y2',ys);
+  $('stream').setAttribute('stroke',titColored?rgb(col):'#8fc4ea');
+  $('drop').setAttribute('fill',titColored?rgb(col):'#8fc4ea');
+  $('barOn').setAttribute('class',st.stir?'':'hid');$('barOff').setAttribute('class',st.stir?'hid':'');
+  $('vol').value=V;
+}
+function animDrop(s,V){
+  var d=$('drop'),ys=surfaceY(V),dist=Math.max(10,ys-416-3);
+  if(!d.animate)return;
+  d.style.opacity=1;
+  var an=d.animate([{transform:'translateY(0px)'},{transform:'translateY('+dist+'px)'}],{duration:320,easing:'ease-in'});
+  an.onfinish=function(){d.style.opacity=0;blob(s,V);};
+  an.oncancel=function(){d.style.opacity=0;};
+}
+function blob(s,V){
+  var b=$('blob');if(!b.animate||s.d.mode!=='appear')return;
+  var ys=surfaceY(V);b.setAttribute('cy',ys+9);b.setAttribute('fill',rgb(s.d.col));
+  var end=st.stir?0:0.5;
+  b.setAttribute('fill-opacity',end);
+  b.animate([{fillOpacity:0.7},{fillOpacity:end}],{duration:st.stir?900:500,easing:'ease-out'});
+}
+
+/* ---------- Mise en page des panneaux ---------- */
+function obsText(s,V){
+  var d=s.d,a=alpha(s,V),n=d.colName,t;
+  if(d.mode==='appear'){
+    t=a<0.04?'Le contenu du bécher est incolore.':a<0.3?'Le bécher prend une teinte '+n+' très pâle.':a<0.7?'Le bécher présente une légère coloration '+n+' persistante.':'Le bécher est nettement coloré ('+n+').';
+  }else if(d.mode==='disappear'){
+    t=a>0.75?'Le bécher est coloré ('+n+').':a>0.3?'La coloration du bécher s\'atténue ('+n+' de plus en plus pâle).':a>0.04?'Le bécher n\'a plus qu\'une teinte '+n+' très pâle.':'Le contenu du bécher est incolore : la coloration a disparu.';
+  }else{
+    t=a<0.05?'Le contenu du bécher est incolore (l\'indicateur coloré est sous sa forme incolore).':'Le bécher est rose : l\'indicateur coloré a viré.';
+  }
+  return t;
+}
+function renderInfo(s){
+  var d=s.d,known=(st.mode==='explo'||st.revealed);
+  var ca=known?('<i>C</i><sub>A</sub> = '+val(s.CA,3)+' mol·L<sup>−1</sup> (connue)'):'<i>C</i><sub>A</sub> inconnue';
+  $('info').innerHTML=
+   '<p class="eq">'+d.eq+'</p>'+
+   '<p><b>Bécher (solution titrée) :</b> '+d.titree+' ; <i>V</i><sub>A</sub> = '+fx(s.VA,1)+' mL = '+fx(s.VA,1)+'.10<sup>−3</sup> L ; '+ca+'.</p>'+
+   '<p><b>Burette (solution titrante) :</b> '+d.titrante+' ; <i>C</i><sub>B</sub> = '+val(s.CB,3)+' mol·L<sup>−1</sup>.</p>'+
+   '<p><b>Repérage de l\'équivalence :</b> '+d.repere+'.</p>';
+}
+function niceStep(rg,n){
+  var raw=rg/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;
+}
+function unitFor(m){
+  var us=[['mol',1],['mmol',1e-3],['µmol',1e-6],['nmol',1e-9]],i;
+  for(i=0;i<us.length;i++){if(m/us[i][1]>=1)return us[i];}
+  return us[3];
+}
+function graph(s,V){
+  var ve=VE(s),Vm=Math.min(VMAX,Math.max(ve*1.8,V*1.05,2)),nA0=s.CA*s.VA/1000,p0=s.d.prod[0].c,i,N=120;
+  function nA(v){return amounts(s,v).nA;} function nB(v){return amounts(s,v).nB;} function nP(v){return p0*amounts(s,v).x;}
+  var ymax=Math.max(nA0,nB(Vm),p0*nA0/s.a),u=unitFor(ymax),k=u[1];
+  var Y=ymax/k,step=niceStep(Y,5),top=Math.ceil(Y/step)*step;
+  var W=380,H=240,ml=48,mr=12,mt=12,mb=40,pw=W-ml-mr,ph=H-mt-mb;
+  function X(v){return ml+pw*v/Vm;} function Yp(n){return mt+ph*(1-(n/k)/top);}
+  var o='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:440px;height:auto;background:#fff;border:1px solid #d6dbe6;border-radius:8px" role="img" aria-label="Quantités de matière en fonction du volume de titrant versé">';
+  var t,xs=niceStep(Vm,6);
+  for(t=0;t<=top+1e-9;t+=step){o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+Yp(t*k)+'" y2="'+Yp(t*k)+'" stroke="#e3e7ee"/><text x="'+(ml-5)+'" y="'+(Yp(t*k)+3.5)+'" text-anchor="end" style="font-size:10px" fill="#111">'+String(Number(t.toPrecision(6))).replace('.',',')+'</text>';}
+  for(t=0;t<=Vm+1e-9;t+=xs){o+='<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+mt+'" y2="'+(mt+ph)+'" stroke="#eef1f6"/><text x="'+X(t)+'" y="'+(mt+ph+14)+'" text-anchor="middle" style="font-size:10px" fill="#111">'+String(Number(t.toPrecision(6))).replace('.',',')+'</text>';}
+  o+='<line x1="'+ml+'" y1="'+(mt+ph)+'" x2="'+(W-mr)+'" y2="'+(mt+ph)+'" stroke="#111"/><line x1="'+ml+'" y1="'+mt+'" x2="'+ml+'" y2="'+(mt+ph)+'" stroke="#111"/>';
+  o+='<text x="'+(ml+pw/2)+'" y="'+(H-6)+'" text-anchor="middle" style="font-size:11px" fill="#111">V de titrant versé (mL)</text>';
+  o+='<text x="6" y="'+(mt+ph/2)+'" transform="rotate(-90 6 '+(mt+ph/2)+')" text-anchor="middle" style="font-size:11px" fill="#111">n ('+u[0]+')</text>';
+  var series=[[nA,'#1f5fa8','','2.2'],[nB,'#c2410c','7 4','2.2'],[nP,'#15803d','2 3.5','2.6']];
+  series.forEach(function(sr){
+    var f=sr[0],pf='',pp='',v;
+    for(i=0;i<=N;i++){v=Vm*i/N;pf+=(i?' L':'M')+X(v).toFixed(1)+' '+Yp(f(v)).toFixed(1);}
+    o+='<path d="'+pf+'" fill="none" stroke="'+sr[1]+'" stroke-opacity=".28" stroke-width="'+sr[3]+'" stroke-dasharray="'+sr[2]+'"/>';
+    var M=Math.max(1,Math.round(N*Math.min(V,Vm)/Vm));
+    for(i=0;i<=M;i++){v=Math.min(V,Vm)*i/M;pp+=(i?' L':'M')+X(v).toFixed(1)+' '+Yp(f(v)).toFixed(1);}
+    o+='<path d="'+pp+'" fill="none" stroke="'+sr[1]+'" stroke-width="'+sr[3]+'" stroke-dasharray="'+sr[2]+'"/>';
+    o+='<circle cx="'+X(Math.min(V,Vm))+'" cy="'+Yp(f(Math.min(V,Vm)))+'" r="3.6" fill="'+sr[1]+'" stroke="#fff"/>';
+  });
+  o+='<line x1="'+X(ve)+'" x2="'+X(ve)+'" y1="'+mt+'" y2="'+(mt+ph)+'" stroke="#111" stroke-dasharray="3 3" stroke-width=".9"/><text x="'+(X(ve)+4)+'" y="'+(mt+10)+'" style="font-size:10px" fill="#111">V<tspan dy="3" style="font-size:8px">E</tspan></text>';
+  o+='</svg>';
+  return {svg:o,unit:u};
+}
+function renderExplo(s,V){
+  var q=amounts(s,V),ve=VE(s),sgn=eqState(s,V),d=s.d,g=graph(s,V),u=g.unit,k=u[1];
+  var stTxt,cls='state';
+  if(sgn<0)stTxt='<b>Avant l\'équivalence.</b> Le titrant B versé est entièrement consommé : <b>B est le réactif limitant</b>, A est en excès.';
+  else if(sgn===0){stTxt='<b>Équivalence atteinte</b> (<i>V</i> = <i>V</i><sub>E</sub>). A et B ont été introduits dans les proportions stœchiométriques : les deux réactifs sont entièrement consommés.';cls+=' eqv';}
+  else stTxt='<b>Après l\'équivalence.</b> A est entièrement consommé : <b>A est devenu le réactif limitant</b>, B est en excès (il s\'accumule dans le bécher).';
+  var rel='À l\'équivalence : '+frac('<i>n</i><sub>0</sub>(A)',String(s.a))+' = '+frac('<i>n</i><sub>E</sub>(B)',String(s.b));
+  var rows='<tr><td class="l">'+d.A+'</td><td class="l">réactif titré (A)</td><td>'+q3(q.nA/k)+'</td></tr>'+
+           '<tr><td class="l">'+d.B+'</td><td class="l">réactif titrant (B), restant</td><td>'+q3(q.nB/k)+'</td></tr>';
+  d.prod.forEach(function(p){rows+='<tr><td class="l">'+p.h+'</td><td class="l">produit</td><td>'+q3(p.c*q.x/k)+'</td></tr>';});
+  $('explo').innerHTML=
+   '<div class="'+cls+'">'+stTxt+'</div>'+
+   '<div class="card"><p><i>n</i><sub>versé</sub>(B) = <i>C</i><sub>B</sub> × <i>V</i> = '+val(s.CB,3)+' × '+sci(V/1000,2)+' = '+q3(q.nBadd/k)+' '+u[0]+'</p>'+
+   '<div class="tw"><table><thead><tr><th class="l">Espèce</th><th class="l">Rôle</th><th><i>n</i> ('+u[0]+')</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<p class="small">Quantités de matière dans le bécher, à l\'état final après chaque ajout de titrant.</p></div>'+
+   '<div class="card"><p style="margin-top:0">'+
+   '<span class="lg" style="border-top:3px solid #1f5fa8">n(A) : '+uni(d.A)+'</span>'+
+   '<span class="lg" style="border-top:3px dashed #c2410c">n(B) : '+uni(d.B)+'</span>'+
+   '<span class="lg" style="border-top:3px dotted #15803d">n('+uni(d.prod[0].h)+')</span></p>'+g.svg+
+   '<p class="small" style="margin-bottom:0">Traits fins : évolution complète ; trait épais : évolution jusqu\'au volume versé. Ligne pointillée verticale : <i>V</i><sub>E</sub> = '+fx(ve,2)+' mL.</p></div>'+
+   '<div class="card"><p class="eq">'+rel+'</p>'+
+   '<p class="eq"><i>C</i><sub>A</sub> = '+frac(String(s.a),String(s.b))+' × '+frac('<i>C</i><sub>B</sub> × <i>V</i><sub>E</sub>','<i>V</i><sub>A</sub>')+
+   ' = '+frac(String(s.a),String(s.b))+' × '+frac(val(s.CB,3)+' × '+fx(ve,2),fx(s.VA,1))+' = '+val(s.CA,3)+' mol·L<sup>−1</sup></p>'+
+   '<p class="small" style="margin-bottom:0">Les volumes <i>V</i><sub>E</sub> et <i>V</i><sub>A</sub> sont exprimés dans la même unité (mL) : leur rapport est sans dimension.</p></div>';
+}
+function render(){
+  var s=S(),V=st.V,known=(st.mode==='explo'||st.revealed);
+  renderScene(s,V);
+  $('read').innerHTML='Volume de titrant versé : <i>V</i> = '+fx(V,2)+' mL';
+  $('mode').value=st.mode;
+  renderInfo(s);
+  $('obs').innerHTML=(known?'<p style="margin:0"><b>Observation :</b> '+obsText(s,V)+'</p>':'<p style="margin:0"><b>Observation :</b> regardez la couleur du bécher à chaque ajout.</p>');
+  if(known){$('explo').classList.remove('hid');renderExplo(s,V);}else{$('explo').classList.add('hid');$('explo').innerHTML='';}
+  if(st.mode==='dosage')$('dosage').classList.remove('hid');else $('dosage').classList.add('hid');
+  $('bNew').disabled=(st.mode!=='dosage');
+  $('bReveal').disabled=st.revealed;
+  postH();
+}
+
+/* ---------- Actions ---------- */
+function setV(v,drop){
+  v=Math.max(0,Math.min(VMAX,r3(v)));
+  var changed=v!==st.V,up=v>st.V;
+  st.V=v;render();
+  if(drop&&changed&&up)animDrop(S(),v);
+}
+function add(dv){setV(st.V+dv,true);}
+function stopHold(){
+  if(st.hold){clearInterval(st.hold);st.hold=null;$('stream').setAttribute('class','hid');}
+}
+$('bDrop').onclick=function(){add(DROP);};
+$('b05').onclick=function(){add(0.5);};
+$('b1').onclick=function(){add(1);};
+$('b5').onclick=function(){add(5);};
+$('bReset').onclick=function(){stopHold();setV(0,false);};
+$('vol').oninput=function(){setV(parseFloat(this.value),false);};
+$('stir').onchange=function(){st.stir=this.checked;render();};
+var hb=$('bHold');
+function startHold(e){if(e&&e.preventDefault)e.preventDefault();if(st.hold)return;$('stream').setAttribute('class','');st.hold=setInterval(function(){if(st.V>=VMAX){stopHold();return;}setV(st.V+0.1,false);},70);}
+hb.addEventListener('pointerdown',startHold);
+['pointerup','pointerleave','pointercancel'].forEach(function(ev){hb.addEventListener(ev,stopHold);});
+hb.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();startHold();}});
+hb.addEventListener('keyup',stopHold);hb.addEventListener('blur',stopHold);
+
+(function fillSc(){
+  var sel=$('sc');SC.forEach(function(d,i){var o=document.createElement('option');o.value=i;o.textContent=d.label;sel.appendChild(o);});
+})();
+function clearAnswers(){$('inVE').value='';$('inM').value='';$('inE').value='';$('fb').innerHTML='';['inVE','inM','inE'].forEach(function(i){$(i).classList.remove('good','bad');});}
+function newRandom(){var k;do{k=60+Math.floor(Math.random()*81);}while(k===100);st.k=k;}
+function resetSolution(){stopHold();st.V=0;st.revealed=false;clearAnswers();$('svmsg').textContent='';}
+$('sc').onchange=function(){st.sc=parseInt(this.value,10);st.k=(st.mode==='dosage')?(newRandom(),st.k):100;resetSolution();render();};
+$('mode').onchange=function(){
+  st.mode=this.value;if(st.mode==='dosage')newRandom();else st.k=100;
+  resetSolution();render();
+};
+$('bNew').onclick=function(){newRandom();resetSolution();render();};
+$('bReveal').onclick=function(){st.revealed=true;render();};
+
+function num(t){t=(t||'').trim().replace(/\s/g,'').replace(',','.');return t===''?NaN:Number(t);}
+$('bCheck').onclick=function(){
+  var s=S(),ve=VE(s),vl=num($('inVE').value),m=num($('inM').value),e=num($('inE').value),out=[],okV=false,okC=false;
+  ['inVE','inM','inE'].forEach(function(i){$(i).classList.remove('good','bad');});
+  if(isNaN(vl)||isNaN(m)||isNaN(e)||Math.floor(e)!==e){
+    $('fb').innerHTML='<div class="info">Renseignez le volume équivalent, la mantisse et l\'exposant (entier) de <i>C</i><sub>A</sub>.</div>';return;
+  }
+  var tol=(s.d.mode==='disappear')?0.15:0.1;
+  if(Math.abs(vl-ve)<=tol){okV=true;out.push('<div class="ok">✔ Repérage de l\'équivalence : <i>V</i><sub>E</sub> correct (à '+fx(tol,2)+' mL près).</div>');}
+  else if(vl<ve)out.push('<div class="ko">✘ <i>V</i><sub>E</sub> trop petit : à ce volume, l\'équivalence n\'était pas encore atteinte. Versez goutte à goutte près du changement de couleur.</div>');
+  else out.push('<div class="ko">✘ <i>V</i><sub>E</sub> trop grand : l\'équivalence était déjà dépassée. Recommencez et versez plus lentement près du changement de couleur.</div>');
+  $('inVE').classList.add(okV?'good':'bad');
+  var cs=m*Math.pow(10,e),cc=(s.a/s.b)*s.CB*vl/s.VA;
+  if(Math.abs(cs-cc)/cc<=0.02){okC=true;out.push('<div class="ok">✔ Calcul de <i>C</i><sub>A</sub> cohérent avec votre <i>V</i><sub>E</sub>.</div>');}
+  else out.push('<div class="ko">✘ Le calcul de <i>C</i><sub>A</sub> n\'est pas cohérent avec votre <i>V</i><sub>E</sub>. Reprenez la relation à l\'équivalence, <i>n</i><sub>0</sub>(A)/<i>a</i> = <i>n</i><sub>E</sub>(B)/<i>b</i>, avec les bons coefficients et les bonnes unités.</div>');
+  $('inM').classList.add(okC?'good':'bad');$('inE').classList.add(okC?'good':'bad');
+  if(okV&&okC){out.push('<div class="ok"><b>Bravo : dosage réussi.</b> Valeur attendue : <i>C</i><sub>A</sub> = '+val(s.CA,3)+' mol·L<sup>−1</sup>.</div>');st.revealed=true;render();}
+  $('fb').innerHTML=out.join('');
+  postH();
+};
+
+/* ---------- Enregistrer / importer / effacer ---------- */
+var mdCb=null;
+function ask(msg,okLabel,cb){$('mdMsg').innerHTML=msg;$('mdOk').textContent=okLabel;mdCb=cb;$('modal').className='show';$('mdNo').focus();}
+$('mdNo').onclick=function(){$('modal').className='';mdCb=null;};
+$('mdOk').onclick=function(){var f=mdCb;$('modal').className='';mdCb=null;if(f)f();};
+function say(t,bad){var m=$('svmsg');m.textContent=t;m.style.color=bad?'#b3261e':'#1e7d3a';}
+function hasAnswers(){return $('inVE').value.trim()!==''||$('inM').value.trim()!==''||$('inE').value.trim()!=='';}
+function isoParis(){
+  var d=new Date(),f=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d),p={};
+  f.forEach(function(x){p[x.type]=x.value;});
+  var asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second),off=Math.round((asUTC-Math.floor(d.getTime()/1000)*1000)/60000),sg=off>=0?'+':'-',ao=Math.abs(off);
+  function z(n){return (n<10?'0':'')+n;}
+  return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second+sg+z(Math.floor(ao/60))+':'+z(ao%60);
+}
+function stamp(){var s=isoParis();return s.slice(0,10)+'_'+s.slice(11,13)+s.slice(14,16);}
+$('bSave').onclick=function(){
+  var data={identifiant_appli:APP_ID,version:APP_VERSION,date_heure:isoParis(),scenario:SC[st.sc].id,mode:'dosage',facteur_k:st.k,volume_verse_mL:st.V,
+    reponses:[{id:'VE_releve',intitule:'Volume équivalent relevé (mL)',reponse:$('inVE').value},
+              {id:'CA_mantisse',intitule:'Mantisse de CA',reponse:$('inM').value},
+              {id:'CA_exposant',intitule:'Exposant de dix de CA',reponse:$('inE').value}]};
+  var txt=JSON.stringify(data,null,2),name='simulation-titrage_'+stamp()+'.json';
+  function dl(){var b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);say('Réponses enregistrées dans le fichier '+name+'.');}
+  if(window.showSaveFilePicker){
+    window.showSaveFilePicker({suggestedName:name,types:[{description:'Fichier JSON',accept:{'application/json':['.json']}}]})
+      .then(function(h){return h.createWritable().then(function(w){return w.write(txt).then(function(){return w.close();});});})
+      .then(function(){say('Réponses enregistrées.');})
+      .catch(function(err){if(err&&err.name==='AbortError')return;dl();});
+  }else dl();
+};
+$('bLoad').onclick=function(){$('fileIn').value='';$('fileIn').click();};
+$('fileIn').onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var d,idx=-1;
+    try{d=JSON.parse(r.result);}catch(e){say('Ce fichier n\'est pas un fichier d\'enregistrement valide (JSON illisible).',true);return;}
+    if(!d||d.identifiant_appli!==APP_ID){say('Fichier refusé : il n\'a pas été produit par cette simulation (autre TP ou autre appli).',true);return;}
+    if(d.version!==APP_VERSION){say('Fichier refusé : il provient d\'une autre version de cette simulation (version '+d.version+' au lieu de '+APP_VERSION+').',true);return;}
+    SC.forEach(function(x,i){if(x.id===d.scenario)idx=i;});
+    if(idx<0||typeof d.facteur_k!=='number'||!Array.isArray(d.reponses)){say('Fichier refusé : contenu incomplet ou titrage inconnu.',true);return;}
+    function apply(){
+      var m={};d.reponses.forEach(function(x){m[x.id]=x.reponse;});
+      stopHold();st.mode='dosage';st.sc=idx;st.k=d.facteur_k;st.V=Math.max(0,Math.min(VMAX,Number(d.volume_verse_mL)||0));st.revealed=false;
+      $('sc').value=idx;clearAnswers();
+      $('inVE').value=m.VE_releve||'';$('inM').value=m.CA_mantisse||'';$('inE').value=m.CA_exposant||'';
+      render();say('Réponses importées.');
+    }
+    if(hasAnswers())ask('Des réponses sont déjà saisies. Les remplacer par celles du fichier ?','Remplacer',apply);else apply();
+  };
+  r.readAsText(f);
+};
+$('bClear').onclick=function(){
+  ask('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer',function(){clearAnswers();say('Réponses effacées.');});
+};
+
+/* ---------- Hauteur pour l'iframe parente ---------- */
+var lastH=0;
+function postH(){var h=Math.ceil(document.documentElement.scrollHeight);if(h!==lastH){lastH=h;try{parent.postMessage({exiH:h,id:window.name},'*');}catch(e){}}}
+if(window.ResizeObserver)new ResizeObserver(postH).observe(document.body);
+window.addEventListener('load',postH);setTimeout(postH,300);
+render();
+})();
+</script>
+</body>
+</html>
