@@ -121,16 +121,26 @@
   dialog.confirm .act{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
   footer.end{margin-top:28px;text-align:center;color:var(--muted);font-size:.92rem}
   sup,sub{line-height:0}
+  #bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--err-bg);color:var(--err);border-bottom:2px solid var(--err);border-left:8px solid var(--err);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  #bandeau.on{display:flex}
+  #bandeau .ico{font-size:26px;line-height:1.1}
+  #bandeau .txt{flex:1}
+  #bandeau b{font-weight:700}
+  #bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+  #bandeau button:hover{background:transparent}
+  #poste.manquant{border:3px solid var(--err);background:var(--err-bg)}
 </style>
 </head>
 <body>
+
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
 
 <div class="topbar" role="banner">
   <div class="topbar-in">
     <span class="toptitle">Oxydo-réduction</span>
     <div class="poste">
       <label for="numtp">Numéro de TP</label>
-      <input id="numtp" type="text" maxlength="6" autocomplete="off">
+      <input id="numtp" type="text" inputmode="numeric" maxlength="2" autocomplete="off">
     </div>
     <div class="poste">
       <label for="poste">Numéro de poste</label>
@@ -545,7 +555,7 @@
 
   /* Identifiant interne (non affiché) : sert à l'import, pas le numéro de TP saisi. */
   var TP_ID = 'oxydoreduction-bouteille-bleue';
-  var VERSION = '1.1';
+  var VERSION = 1;
 
   var posteInput = document.getElementById('poste');
   var tpInput = document.getElementById('numtp');
@@ -601,11 +611,16 @@
   msgBox.addEventListener('click', function () { clearTimeout(msgTimer); msgBox.innerHTML = ''; });
 
   /* ---------- Numéro de TP et numéro de poste ---------- */
+  var bandeau = document.getElementById('bandeau');
+  function cacherBandeau() { bandeau.classList.remove('on'); posteInput.classList.remove('manquant'); }
+  document.getElementById('bandeauFermer').addEventListener('click', cacherBandeau);
   tpInput.addEventListener('input', function () {
-    tpInput.value = tpInput.value.replace(/[^0-9A-Za-z\-]/g, '').slice(0, 6);
+    tpInput.value = tpInput.value.replace(/[^0-9A-Za-z\-]/g, '').slice(0, 2);
   });
+  /* Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules */
   posteInput.addEventListener('input', function () {
-    posteInput.value = posteInput.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 4);
+    posteInput.value = posteInput.value.toUpperCase().replace(/[^0-9A-Z]/g, '').match(/^(\d+[A-Z]?)?/)[0].slice(0, 4);
+    if (posteInput.value) cacherBandeau();
   });
 
   /* ---------- Avertissement avant de quitter ---------- */
@@ -683,14 +698,17 @@
   async function doSave() {
     var poste = posteInput.value.trim();
     if (!poste) {
-      showMsg('Numéro de poste manquant : renseignez-le en haut de la page §(pour les classes de secondes, ajouter la lettre du groupe (A ou B))§. Rien n’a été enregistré.', 'warn', true);
-      posteInput.focus();
+      msgBox.innerHTML = '';
+      bandeau.classList.add('on');
+      posteInput.classList.add('manquant');
+      posteInput.focus({ preventScroll: true });
       return;
     }
+    cacherBandeau();
     var st = parisStamp(new Date());
     var numTP = tpInput.value.trim();
     var payload = {
-      id_tp: TP_ID,
+      identifiant_tp: TP_ID,
       version: VERSION,
       numero_tp: numTP,
       numero_poste: poste,
@@ -746,15 +764,15 @@
       try { data = JSON.parse(String(reader.result)); }
       catch (e) { showMsg('Ce fichier n’est pas un fichier JSON valide : import annulé.', 'err', true); return; }
 
-      if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.reponses) || !data.id_tp) {
+      if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.reponses) || !(data.identifiant_tp || data.id_tp)) {
         showMsg('Ce fichier n’a pas été produit par le bouton « Enregistrer » d’un TP : import annulé.', 'err', true);
         return;
       }
-      if (data.id_tp !== TP_ID) {
+      if ((data.identifiant_tp || data.id_tp) !== TP_ID) {
         showMsg('Ce fichier correspond à un autre TP : il ne peut pas être chargé dans celui-ci. Import annulé.', 'err', true);
         return;
       }
-      if (data.version !== VERSION) {
+      if (data.version !== VERSION && data.version !== '1.1') { /* '1.1' : ancien format du même TP (mêmes identifiants de question) */
         showMsg('Ce fichier a été enregistré avec une autre version de ce TP : il ne peut pas être chargé ici. Import annulé.', 'err', true);
         return;
       }
@@ -771,7 +789,6 @@
 
   /* ---------- Effacer ---------- */
   document.getElementById('btnClear').addEventListener('click', async function () {
-    if (!hasAnswers()) { showMsg('Il n’y a aucune réponse à effacer.', 'info'); return; }
     var ok = await askConfirm('Effacer toutes vos réponses ?', 'Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer');
     if (!ok) { showMsg('Effacement annulé : vos réponses sont conservées.', 'info'); return; }
     fields.forEach(function (el) { el.value = ''; });

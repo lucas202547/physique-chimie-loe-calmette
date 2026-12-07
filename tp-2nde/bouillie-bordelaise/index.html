@@ -38,8 +38,22 @@ nav.sommaire a:hover{background:var(--bleu-clair)}
 .identite{display:flex;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--bord);border-radius:var(--rayon);padding:12px 14px;margin:18px 0}
 .identite{align-items:flex-end}
 .identite label{display:flex;flex-direction:column;font-size:.8rem;color:var(--gris);flex:0 1 200px}
-.save-msg{font-size:.9rem;color:var(--vert);flex:1 1 200px;align-self:center}
-.save-msg.err{color:var(--rouge)}
+
+#saveState{font-size:.9rem;color:var(--vert);flex:1 1 200px;align-self:center}#saveState.warn{color:var(--rouge)}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg,#fee2e2);color:var(--bad,#b91c1c);border-bottom:2px solid var(--bad,#b91c1c);border-left:8px solid var(--bad,#b91c1c);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
+#bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+#poste.manquant{border:3px solid var(--bad,#b91c1c)!important;background:var(--badbg,#fee2e2)!important}
+.dlg button{font:inherit;font-size:.95rem;padding:6px 14px;border-radius:8px;border:1px solid #c5ccd6;background:#fff;color:#1d2433;cursor:pointer}
+.dlg button.primary{background:#1f5fae;border-color:#1f5fae;color:#fff}
+.identite .grp{color:var(--gris);font-size:.85rem;align-self:center}
+.palette{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fffbea;border-top:1px solid #ecdc9a;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+.palette-in{max-width:980px;margin:0 auto;padding:5px 16px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.9rem;color:#4d4100}
+.palette span.lbl{color:#6b5a00;font-weight:600;margin-right:4px}
+.palette button{font:inherit;padding:2px 9px;font-weight:500;font-size:.95rem;border:1px solid #c9b64b;border-radius:6px;color:#4d4100;background:#fff;cursor:pointer}
+.palette button:hover{background:#fff4c2}
+body{padding-bottom:64px}
+@media print{.palette{display:none!important}}
 #etat{font-size:.9rem;font-weight:700;color:var(--rouge);align-self:center}
 .enreg{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;flex:1 1 220px}
 .enreg .fb{margin:0}
@@ -151,7 +165,7 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
 @media print{
   body{background:#fff;font-size:12pt}
   header.hero{background:#fff!important;color:#000;border-bottom:2px solid #000}
-  nav.sommaire,.actions,.enreg,.tools,.sim,.tabs,.fb,.solution,.score{display:none!important}
+  nav.sommaire,.actions,.enreg,.tools,.sim,.tabs,.fb,.solution,.score,#bandeau,.palette{display:none!important}
   .doc,.doc.vert,.doc.orange,.card,.q,.etape-exp,.identite{background:#fff!important;border:1px solid #000!important;box-shadow:none!important;color:#000}
   .doc{border-left:4px solid #000!important}
   .q-num{background:#fff!important;color:#000;border:1px solid #000}
@@ -164,10 +178,11 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
 </style>
 </head>
 <body>
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
 
 <header class="hero">
   <div class="in">
-    <div class="theme">Constitution et transformation de la matière · TP n°<input class="num-act" id="num-act" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Numéro de l'activité"></div>
+    <div class="theme">Constitution et transformation de la matière · TP n°<input class="num-act" id="num-tp" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Numéro de TP"></div>
     <h1>Bouillie bordelaise</h1>
     <div>Préparer une solution par dissolution puis par dilution</div>
   </div>
@@ -186,10 +201,13 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
 <div class="wrap">
 
 <div class="identite">
-  <label>Numéro de poste <input type="text" id="poste" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="ex. : 4"></label>
-  <button class="btn" id="btn-save" type="button">💾 Enregistrer</button>
+  <label>Numéro de poste <input type="text" id="poste" maxlength="4" autocomplete="off" placeholder="n°"></label>
+  <span class="grp">(Suivi de A ou B selon le groupe)</span>
+  <button class="btn" id="btnSave" type="button">💾 Enregistrer</button>
+  <button class="btn-sec" id="btnImport" type="button">📂 Importer mes réponses d'un jour précédent</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
   <span id="etat" role="status"></span>
-  <span class="save-msg" id="save-msg" role="status"></span>
+  <span id="saveState" role="status"></span>
 </div>
 
 <!-- ============ CONTEXTE ============ -->
@@ -498,11 +516,155 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
 </section>
 
 <div class="tools">
-  <button class="btn-sec" id="btn-reset">↺ Tout effacer</button>
+  <button class="btn-sec" id="btnReset" type="button">🗑️ Effacer mes réponses</button>
 </div>
 <footer>TP — Bouillie bordelaise · Physique-chimie</footer>
 </div>
+<div class="palette" aria-label="Aide à la saisie">
+  <div class="palette-in">
+    <span class="lbl" title="Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer">Insérer dans la réponse :</span>
+    <button type="button" data-ins="→" title="Flèche de réaction">→</button>
+    <button type="button" data-ins="⇌" title="Double flèche">⇌</button>
+    <button type="button" data-ins="e⁻" title="Électron">e⁻</button>
+    <button type="button" data-ins="⁺" title="Exposant +">⁺</button>
+    <button type="button" data-ins="⁻" title="Exposant −">⁻</button>
+    <button type="button" data-ins="²⁺" title="Exposant 2+">²⁺</button>
+    <button type="button" data-ins="²⁻" title="Exposant 2−">²⁻</button>
+    <button type="button" data-ins="³⁺" title="Exposant 3+">³⁺</button>
+    <button type="button" data-ins="₂" title="Indice 2">₂</button>
+    <button type="button" data-ins="₃" title="Indice 3">₃</button>
+    <button type="button" data-ins="₄" title="Indice 4">₄</button>
+    <button type="button" data-ins="(aq)">(aq)</button>
+    <button type="button" data-ins="(s)">(s)</button>
+    <button type="button" data-ins="(ℓ)">(ℓ)</button>
+    <button type="button" data-ins="(g)">(g)</button>
+  </div>
+</div>
 
+<script id="std-save">
+// Dispositif standard d'enregistrement : pas de sauvegarde automatique ni de localStorage ;
+// les réponses ne sont conservées que par « Enregistrer ».
+function stdSave(cfg){
+  const TP_ID=cfg.TP_ID, TP_VERSION=cfg.TP_VERSION;
+  const getEl=cfg.getEl||(id=>document.querySelector('[data-k="'+id+'"]'));
+  const readEl=cfg.readEl||(el=>el.value);
+  const writeEl=cfg.writeEl||((el,v)=>{ el.value=v==null?'':String(v); });
+  const fields=()=>(typeof cfg.FIELDS==='function'?cfg.FIELDS():cfg.FIELDS).map(([id,intitule])=>({id,intitule,el:getEl(id)})).filter(f=>f.el);
+  const poste=document.getElementById('poste'), numTp=document.getElementById('num-tp');
+  const etat=document.getElementById('etat'), st=document.getElementById('saveState');
+  const say=(txt,warn)=>{ st.className=warn?'warn':''; st.textContent=txt; };
+  const hasAnswers=cfg.hasAnswers||(()=>fields().some(f=>readEl(f.el)!==''));
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que des réponses ne sont pas enregistrées
+  let dirty=false;
+  const markDirty=()=>{ dirty=true; etat.textContent='⚠ Modifications non enregistrées'; st.textContent=''; };
+  const setClean=()=>{ dirty=false; etat.textContent=''; };
+  const tracked=t=>t.id!=='fileIn'&&(cfg.tracked?(t===poste||t===numTp||cfg.tracked(t)):(cfg.trackAll||t===poste||t===numTp||fields().some(f=>f.el===t)));
+  const onEdit=e=>{ const t=e.target; if(t&&t.matches&&t.matches('input,textarea,select')&&tracked(t)) markDirty(); };
+  document.addEventListener('input',onEdit); document.addEventListener('change',onEdit);
+  window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+  // Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules
+  const bandeau=document.getElementById('bandeau');
+  const cacher=()=>{ bandeau.classList.remove('on'); poste.classList.remove('manquant'); };
+  document.getElementById('bandeauFermer').onclick=cacher;
+  poste.addEventListener('input',()=>{ poste.value=poste.value.toUpperCase().replace(/[^0-9A-Z]/g,'').match(/^(\d+[A-Z]?)?/)[0].slice(0,4); if(poste.value) cacher(); });
+  function askConfirm(msg,okLabel){
+    return new Promise(res=>{
+      const o=document.createElement('div');
+      o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+      o.innerHTML='<div class="dlg" role="alertdialog" aria-modal="true" style="background:#fff;color:#1d2433;border:1px solid #c5ccd6;border-radius:10px;padding:18px 20px;max-width:420px;font-size:15px;line-height:1.45;font-family:system-ui,Segoe UI,sans-serif"><p style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-r="0">Annuler</button><button type="button" data-r="1" class="primary"></button></div></div>';
+      o.querySelector('p').textContent=msg; o.querySelector('[data-r="1"]').textContent=okLabel;
+      const end=v=>{ document.removeEventListener('keydown',onKey,true); o.remove(); res(v); };
+      const onKey=e=>{ if(e.key==='Escape'){ e.preventDefault(); end(false); } };
+      o.addEventListener('click',e=>{ const b=e.target.closest('button[data-r]'); if(b) end(b.dataset.r==='1'); });
+      document.addEventListener('keydown',onKey,true);
+      document.body.appendChild(o); o.querySelector('[data-r="0"]').focus();
+    });
+  }
+  // Date et heure d'Europe/Paris, au format ISO 8601 avec décalage horaire
+  function parisNow(){
+    const now=new Date();
+    const f=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    const p=Object.fromEntries(f.formatToParts(now).map(x=>[x.type,x.value]));
+    const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+    const off=Math.round((asUTC-Math.floor(now.getTime()/1000)*1000)/60000);
+    const a=Math.abs(off), pad=n=>String(n).padStart(2,'0');
+    return { iso:`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`, jour:`${p.year}-${p.month}-${p.day}`, hm:p.hour+p.minute };
+  }
+  const PICK={ id:'tp-physique-chimie', startIn:'documents', types:[{description:'Réponses du TP (JSON)',accept:{'application/json':['.json']}}] };
+  async function saveFile(){
+    const pn=poste.value.trim();
+    if(!pn){ say(''); bandeau.classList.add('on'); poste.classList.add('manquant'); poste.focus({preventScroll:true}); return; }
+    cacher();
+    const t=parisNow(), tp=numTp.value.trim();
+    const data={ identifiant_tp:TP_ID, version:TP_VERSION, numero_tp:tp, numero_poste:pn, date_heure:t.iso,
+      reponses:fields().map(f=>({id:f.id,intitule:f.intitule,reponse:readEl(f.el)})) };
+    const tpSeg=tp.replace(/[^A-Za-z0-9-]+/g,'');
+    const fname=`${tpSeg?'TP_'+tpSeg+'_':''}poste${pn}_${t.jour}_${t.hm}.json`;
+    const text=JSON.stringify(data,null,2);
+    if(window.showSaveFilePicker){
+      try{
+        const h=await window.showSaveFilePicker(Object.assign({suggestedName:fname},PICK));
+        const w=await h.createWritable(); await w.write(text); await w.close();
+        setClean(); say('✓ Enregistré dans le fichier « '+h.name+' ».'); return;
+      }catch(e){
+        if(e.name==='AbortError'){ say('Enregistrement annulé.'); return; }
+        console.warn(e); // sinon : téléchargement classique ci-dessous
+      }
+    }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=fname;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },2000);
+    setClean(); say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
+  }
+  document.getElementById('btnSave').onclick=saveFile;
+  document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveFile(); } });
+  async function loadFile(f){
+    let d; try{ d=JSON.parse(await f.text()); }catch(e){ d=null; }
+    if(!d||typeof d!=='object'||!Array.isArray(d.reponses)){ say('Ce fichier n’est pas un fichier de réponses de ce TP : import refusé.',true); return; }
+    if(d.identifiant_tp!==TP_ID){ say('Ce fichier a été enregistré dans un autre TP : import refusé.',true); return; }
+    if(d.version!==TP_VERSION){ say('Ce fichier a été enregistré avec une autre version de ce TP : import refusé.',true); return; }
+    if(hasAnswers()&&!(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?','Importer'))){ say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
+    const map=new Map(d.reponses.map(r=>[r.id,r.reponse]));
+    if(cfg.prepare) cfg.prepare(map);
+    fields().forEach(x=>writeEl(x.el,map.get(x.id)));
+    if(cfg.afterWrite) cfg.afterWrite();
+    setClean(); say('✓ Réponses du fichier « '+f.name+' » importées.');
+  }
+  const fi=document.getElementById('fileIn');
+  fi.onchange=()=>{ if(fi.files[0]) loadFile(fi.files[0]); fi.value=''; };
+  document.getElementById('btnImport').onclick=async ()=>{
+    if(window.showOpenFilePicker){
+      try{ const [h]=await window.showOpenFilePicker(PICK); return loadFile(await h.getFile()); }
+      catch(e){ if(e.name==='AbortError') return; console.warn(e); }
+    }
+    fi.click();
+  };
+  document.getElementById('btnReset').onclick=async ()=>{
+    if(!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer'))) return;
+    if(cfg.onReset) cfg.onReset(); else fields().forEach(f=>writeEl(f.el,''));
+    if(cfg.afterWrite) cfg.afterWrite();
+    setClean(); say('Réponses effacées.');
+  };
+  return { markDirty, setClean, say, fields };
+}
+</script>
+<script id="std-palette">
+/* Aide à la saisie : n'agit que dans les <textarea> de réponse (sélecteur transmis) */
+function stdPalette(sel){
+  let last=null;
+  document.addEventListener('focusin',e=>{ const t=e.target; if(t&&t.matches&&t.matches(sel)) last=t; });
+  document.querySelectorAll('.palette button[data-ins]').forEach(b=>{
+    b.addEventListener('mousedown',e=>e.preventDefault());
+    b.addEventListener('click',()=>{
+      const el=last; if(!el){ const s=document.getElementById('saveState'); if(s){ s.className=''; s.textContent='Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer.'; } return; }
+      const s=b.getAttribute('data-ins'); let a=el.selectionStart, z=el.selectionEnd;
+      if(typeof a!=='number'){ a=z=el.value.length; }
+      el.value=el.value.slice(0,a)+s+el.value.slice(z);
+      const pos=a+s.length; el.focus(); try{ el.setSelectionRange(pos,pos); }catch(e){}
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  });
+}
+</script>
 <script>
 (function(){
   /* ---------- utilitaires ---------- */
@@ -513,34 +675,6 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
   function norm(s){return (s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'')}
   function sub(s){return s}
 
-  /* ---------- sauvegarde locale (facultative) ---------- */
-  var KEY='tp2-bouillie-bordelaise-reponses';
-  function safeGet(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
-  function safeSet(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-  var state=safeGet();
-  function saveFields(){
-    var o={};
-    $$('input[type=text],textarea,select').forEach(function(el){if(el.id&&!el.id.startsWith('s-'))o[el.id]=el.value});
-    $$('input[type=radio]:checked').forEach(function(el){o['r:'+el.name]=el.value});
-    $$('input[type=checkbox]:checked').forEach(function(el){o['c:'+el.name+el.value]=1});
-    o._done=state._done||{};
-    state=o;safeSet(o);
-  }
-  function restore(){
-    $$('input[type=text],textarea,select').forEach(function(el){if(el.id&&state[el.id]!==undefined&&!el.id.startsWith('s-'))el.value=state[el.id]});
-    $$('input[type=radio]').forEach(function(el){if(state['r:'+el.name]===el.value)el.checked=true});
-    $$('input[type=checkbox]').forEach(function(el){if(state['c:'+el.name+el.value])el.checked=true});
-  }
-  restore();
-  /* Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier */
-  var dirty=false;
-  function markDirty(e){var t=e&&e.target;if(!t||!t.matches||!t.matches('input,textarea,select'))return;if(t.id&&t.id.indexOf('s-')===0)return;dirty=true;$('#etat').textContent='⚠ Modifications non enregistrées';$('#save-msg').textContent=''}
-  function setClean(){dirty=false;$('#etat').textContent=''}
-  document.addEventListener('input',markDirty);
-  document.addEventListener('change',markDirty);
-  window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue=''}});
-  document.addEventListener('input',saveFields);
-  document.addEventListener('change',saveFields);
 
   /* ---------- protocoles ---------- */
   $$('.tab').forEach(function(t){
@@ -589,58 +723,53 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
   ['s-mere','s-pip','s-fio'].forEach(function(i){$('#'+i).addEventListener('change',sim)});
   sim();
 
-  (function(){var c=$('#num-act'),K='tp2-bouillie-bordelaise-numero';try{c.value=localStorage.getItem(K)||'';}catch(e){}c.addEventListener('input',function(){try{localStorage.setItem(K,c.value.trim());}catch(e){}});})();
-
-  /* ---------- enregistrement (numéro de poste + réponses) ---------- */
-  function texteSauvegarde(poste){
-    var L=['TP — Bouillie bordelaise','Poste : '+poste,'Numéro de TP : '+($('#num-act').value||'—'),'Date : '+new Date().toLocaleString('fr-FR'),''];
-    $$('section.bloc').forEach(function(sec){
-      var qs=$$('.q',sec); if(!qs.length) return;
-      L.push('=== '+$('h2',sec).textContent.trim()+' ===');
-      qs.forEach(function(q){
-        var n=$('.q-num',q).textContent.trim();
-        L.push((n==='▸'?'Question':'Question '+n)+' : '+$('.q-txt p',q).textContent.replace(/\s+/g,' ').trim());
-        var rep=[];
-        $$('input[type=text],textarea,select',q).forEach(function(el){
-          if(!el.value.trim()) return;
-          var lab=el.closest('label'); var pre=lab?lab.textContent.replace(/\s+/g,' ').trim():'';
-          if(el.tagName==='SELECT'&&lab) pre=pre.replace(el.textContent.replace(/\s+/g,' ').trim(),'').trim();
-          rep.push((pre&&el.tagName!=='TEXTAREA'?pre.replace(/\s*mL|\s*g\.L.*$/,'')+' ':'')+el.value.trim());
-        });
-        $$('input[type=radio]:checked,input[type=checkbox]:checked',q).forEach(function(el){rep.push(el.closest('label').textContent.replace(/\s+/g,' ').trim())});
-        L.push('Réponse : '+(rep.length?rep.join(' | '):'(non renseignée)'));
-        L.push('');
-      });
-    });
-    return L.join('\r\n');
-  }
-  function msg(t,err){var m=$('#save-msg');m.textContent=t;m.className='save-msg'+(err?' err':'')}
-  $('#btn-save').addEventListener('click',function(){
-    var poste=($('#poste').value||'').trim();
-    if(!poste){msg('Écris d\'abord ton numéro de poste.',true);$('#poste').focus();return}
-    saveFields();
-    var nom='TP-bouillie-bordelaise_poste-'+poste.replace(/[^0-9A-Za-z-]/g,'')+'.txt';
-    var contenu=texteSauvegarde(poste);
-    if(window.showSaveFilePicker){
-      window.showSaveFilePicker({suggestedName:nom,types:[{description:'Fichier texte',accept:{'text/plain':['.txt']}}]})
-        .then(function(h){return h.createWritable().then(function(w){return w.write(contenu).then(function(){return w.close()})}).then(function(){setClean();msg('✔ Enregistré : '+h.name)})})
-        .catch(function(e){if(e&&e.name==='AbortError')return;msg('L\'enregistrement a échoué.',true)});
-    }else{
-      var a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob(['\ufeff'+contenu],{type:'text/plain;charset=utf-8'}));
-      a.download=nom;document.body.appendChild(a);a.click();a.remove();
-      setClean();
-      msg('✔ Fichier « '+nom+' » téléchargé (dans le dossier de téléchargements de ton navigateur).');
-    }
+  /* ---------- enregistrement, import, effacement (dispositif standard) ---------- */
+  var FIELDS = [
+  ["q11-sol", "Partie 1, question 1 – soluté"],
+  ["q11-solv", "Partie 1, question 1 – solvant"],
+  ["q12-1", "Partie 1, question 2 – concentration en masse cm1 (g.L-1)"],
+  ["q12-2", "Partie 1, question 2 – concentration en masse cm2 (g.L-1)"],
+  ["q12-3", "Partie 1, question 2 – concentration en masse cm3 (g.L-1)"],
+  ["q13", "Partie 1, question 3 – solution(s) utilisable(s) (S1, S2, S3)"],
+  ["q13-just", "Partie 1, question 3 – justification"],
+  ["q21", "Partie 2, question 1 – action à réaliser à partir de la solution S1"],
+  ["q21-just", "Partie 2, question 1 – justification"],
+  ["qmf-m", "Partie 2 – solution mère"],
+  ["qmf-f", "Partie 2 – solution fille"],
+  ["q22-vm", "Partie 2, question 2 – volume prélevé Vm (mL)"],
+  ["q22-vf", "Partie 2, question 2 – volume de la fiole Vf (mL)"],
+  ["q22-F", "Partie 2, question 2 – facteur de dilution F"],
+  ["q23-c", "Partie 2, question 3 – concentration en masse de la solution diluée (g.L-1)"],
+  ["q23", "Partie 2, question 3 – respect de la limite"],
+  ["q34-a", "Partie 3, question 4 – produit Cm × Vm"],
+  ["q34-b", "Partie 3, question 4 – produit Cf × Vf"],
+  ["q34-u", "Partie 3, question 4 – unité"],
+  ["q35", "Partie 3, question 5 – comparaison des deux produits"],
+  ["q36-a", "Partie 3, question 6 – grandeur qui se conserve"],
+  ["q36-b", "Partie 3, question 6 – de la solution, du solvant ou du soluté"],
+  ["q37", "Partie 3, question 7 – expression retenue pour F"],
+  ["q38-F", "Partie 3, question 8 – facteur de dilution F"],
+  ["q38-p", "Partie 3, question 8 – pipette jaugée (mL)"],
+  ["q38-f", "Partie 3, question 8 – fiole jaugée (mL)"]
+  ];
+  var txt = function(el){ return el.closest('label').textContent.replace(/\s+/g,' ').trim(); };
+  var GROUPS = { q13: 'checkbox', q21: 'radio', q23: 'radio', q35: 'radio', q37: 'radio' };
+  stdSave({
+    TP_ID: 'tp-2nde-bouillie_bordelaise', TP_VERSION: 1, FIELDS: FIELDS,
+    getEl: function(id){ return GROUPS[id] ? $$('input[name="'+id+'"]') : document.getElementById(id); },
+    readEl: function(el){
+      if (Array.isArray(el)) return el.filter(function(x){return x.checked}).map(txt).join(' | ');
+      return el.tagName === 'SELECT' ? (el.value === '' ? '' : el.options[el.selectedIndex].text) : el.value;
+    },
+    writeEl: function(el, v){
+      v = v == null ? '' : String(v);
+      if (Array.isArray(el)) { var sel = v ? v.split(' | ') : []; el.forEach(function(x){ x.checked = sel.indexOf(txt(x)) >= 0; }); }
+      else if (el.tagName === 'SELECT') { var o = Array.prototype.find.call(el.options, function(o){ return o.value !== '' && o.text === v; }); el.value = o ? o.value : ''; }
+      else el.value = v;
+    },
+    tracked: function(t){ return !(t.id && t.id.indexOf('s-') === 0) && (t.matches('textarea,select') || t.type === 'text' || t.type === 'radio' || t.type === 'checkbox'); }
   });
-
-  /* ---------- outils ---------- */
-  $('#btn-reset').addEventListener('click',function(){
-    if(!confirm('Effacer toutes tes réponses ?'))return;
-    try{localStorage.removeItem(KEY)}catch(e){}
-    setClean();
-    location.reload();
-  });
+  stdPalette('textarea');
 })();
 </script>
 </body>

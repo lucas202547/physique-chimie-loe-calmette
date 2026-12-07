@@ -74,10 +74,21 @@
   .sim .frame{position:relative;width:100%;aspect-ratio:16/10;margin-top:10px;background:#fff;border-radius:6px;overflow:hidden}
   .sim iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .sim p{margin:6px 0 0;font-size:14px}
+
+#etat{font-size:.85rem;font-weight:700;color:var(--bad,#b91c1c)}
+#saveState{font-size:.8rem;color:var(--ok,#2e7d4f)}#saveState.warn{color:var(--bad,#b91c1c);font-weight:600}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg,#fee2e2);color:var(--bad,#b91c1c);border-bottom:2px solid var(--bad,#b91c1c);border-left:8px solid var(--bad,#b91c1c);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
+#bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+#poste.manquant{border:3px solid var(--bad,#b91c1c)!important;background:var(--badbg,#fee2e2)!important}
+.dlg button{font:inherit;font-size:.95rem;padding:6px 14px;border-radius:8px;border:1px solid #c5ccd6;background:#fff;color:#1d2433;cursor:pointer}
+.dlg button.primary{background:#1f5fae;border-color:#1f5fae;color:#fff}
+  .toolbar #etat{color:#ffb4ab}.toolbar #saveState{color:#fff;opacity:.9}.toolbar #saveState.warn{color:#ffb4ab}
+  .ident .grp{font-size:13px;color:var(--muted);align-self:end;padding-bottom:6px}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#16324f;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
   .toast.show{opacity:1}
   @media print{
-    .toolbar,.sim,.toast,.dot{display:none!important}
+    .toolbar,.sim,.toast,.dot,#bandeau{display:none!important}
     body{background:#fff}
     main{box-shadow:none;margin:0;max-width:none;padding:0}
     input[type=text],textarea{border:0;border-bottom:1px dotted #555;background:transparent}
@@ -85,14 +96,16 @@
 </style>
 </head>
 <body>
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
 
 <div class="toolbar">
   <span class="title">Lien entre énergie et changement d'état</span>
-  <span class="status" id="status">Non enregistré</span>
+  <span id="etat" role="status"></span>
+  <span class="status" id="saveState" role="status"></span>
   <button class="primary" id="btnSave" title="Choisir l'emplacement et enregistrer">💾 Enregistrer</button>
-  <button id="btnOpen" title="Rouvrir un travail enregistré">📂 Ouvrir</button>
-  <button id="btnPrint" title="Imprimer ou exporter en PDF">🖨️ Imprimer</button>
-  <input type="file" id="fileOpen" accept=".html,.htm,.json" hidden>
+  <button id="btnImport">📂 Importer mes réponses d'un jour précédent</button>
+  <button id="btnReset">🗑️ Effacer mes réponses</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </div>
 
 <main id="work">
@@ -100,14 +113,12 @@
   <div class="head">
     <div class="t1">CONSTITUTION ET TRANSFORMATION DE LA MATIÈRE</div>
     <div class="t2">LIEN ENTRE ÉNERGIE ET CHANGEMENT D'ÉTAT</div>
-    <div class="ae">TP<input type="text" data-k="ae_num" maxlength="3" aria-label="Numéro de l'activité"></div>
+    <div class="ae">TP<input type="text" id="num-tp" maxlength="2" inputmode="numeric" autocomplete="off" aria-label="Numéro de TP"></div>
   </div>
 
   <div class="ident">
-    <label>Nom<input type="text" data-k="nom"></label>
-    <label>Prénom<input type="text" data-k="prenom"></label>
-    <label>Classe<input type="text" data-k="classe"></label>
-    <label>Numéro de poste<input type="text" data-k="poste"></label>
+    <label>Numéro de poste<input type="text" id="poste" maxlength="4" autocomplete="off"></label>
+    <span class="grp">(Suivi de A ou B selon le groupe)</span>
   </div>
 
   <p>Lorsque l'on place des glaçons dans sa boisson préférée, ils fondent en quelques minutes.</p>
@@ -286,16 +297,114 @@
 
 <div class="toast" id="toast"></div>
 
+<script id="std-save">
+// Dispositif standard d'enregistrement : pas de sauvegarde automatique ni de localStorage ;
+// les réponses ne sont conservées que par « Enregistrer ».
+function stdSave(cfg){
+  const TP_ID=cfg.TP_ID, TP_VERSION=cfg.TP_VERSION;
+  const getEl=cfg.getEl||(id=>document.querySelector('[data-k="'+id+'"]'));
+  const readEl=cfg.readEl||(el=>el.value);
+  const writeEl=cfg.writeEl||((el,v)=>{ el.value=v==null?'':String(v); });
+  const fields=()=>cfg.FIELDS.map(([id,intitule])=>({id,intitule,el:getEl(id)})).filter(f=>f.el);
+  const poste=document.getElementById('poste'), numTp=document.getElementById('num-tp');
+  const etat=document.getElementById('etat'), st=document.getElementById('saveState');
+  const say=(txt,warn)=>{ st.className=warn?'warn':''; st.textContent=txt; };
+  const hasAnswers=()=>fields().some(f=>readEl(f.el)!=='');
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que des réponses ne sont pas enregistrées
+  let dirty=false;
+  const markDirty=()=>{ dirty=true; etat.textContent='⚠ Modifications non enregistrées'; st.textContent=''; };
+  const setClean=()=>{ dirty=false; etat.textContent=''; };
+  const tracked=t=>t===poste||t===numTp||fields().some(f=>f.el===t);
+  const onEdit=e=>{ const t=e.target; if(t&&t.matches&&t.matches('input,textarea,select')&&tracked(t)) markDirty(); };
+  document.addEventListener('input',onEdit); document.addEventListener('change',onEdit);
+  window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+  // Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules
+  const bandeau=document.getElementById('bandeau');
+  const cacher=()=>{ bandeau.classList.remove('on'); poste.classList.remove('manquant'); };
+  document.getElementById('bandeauFermer').onclick=cacher;
+  poste.addEventListener('input',()=>{ poste.value=poste.value.toUpperCase().replace(/[^0-9A-Z]/g,'').match(/^(\d+[A-Z]?)?/)[0].slice(0,4); if(poste.value) cacher(); });
+  function askConfirm(msg,okLabel){
+    return new Promise(res=>{
+      const o=document.createElement('div');
+      o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+      o.innerHTML='<div class="dlg" role="alertdialog" aria-modal="true" style="background:#fff;color:#1d2433;border:1px solid #c5ccd6;border-radius:10px;padding:18px 20px;max-width:420px;font-size:15px;line-height:1.45;font-family:system-ui,Segoe UI,sans-serif"><p style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-r="0">Annuler</button><button type="button" data-r="1" class="primary"></button></div></div>';
+      o.querySelector('p').textContent=msg; o.querySelector('[data-r="1"]').textContent=okLabel;
+      const end=v=>{ document.removeEventListener('keydown',onKey,true); o.remove(); res(v); };
+      const onKey=e=>{ if(e.key==='Escape'){ e.preventDefault(); end(false); } };
+      o.addEventListener('click',e=>{ const b=e.target.closest('button[data-r]'); if(b) end(b.dataset.r==='1'); });
+      document.addEventListener('keydown',onKey,true);
+      document.body.appendChild(o); o.querySelector('[data-r="0"]').focus();
+    });
+  }
+  // Date et heure d'Europe/Paris, au format ISO 8601 avec décalage horaire
+  function parisNow(){
+    const now=new Date();
+    const f=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    const p=Object.fromEntries(f.formatToParts(now).map(x=>[x.type,x.value]));
+    const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+    const off=Math.round((asUTC-Math.floor(now.getTime()/1000)*1000)/60000);
+    const a=Math.abs(off), pad=n=>String(n).padStart(2,'0');
+    return { iso:`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`, jour:`${p.year}-${p.month}-${p.day}`, hm:p.hour+p.minute };
+  }
+  const PICK={ id:'tp-physique-chimie', startIn:'documents', types:[{description:'Réponses du TP (JSON)',accept:{'application/json':['.json']}}] };
+  async function saveFile(){
+    const pn=poste.value.trim();
+    if(!pn){ say(''); bandeau.classList.add('on'); poste.classList.add('manquant'); poste.focus({preventScroll:true}); return; }
+    cacher();
+    const t=parisNow(), tp=numTp.value.trim();
+    const data={ identifiant_tp:TP_ID, version:TP_VERSION, numero_tp:tp, numero_poste:pn, date_heure:t.iso,
+      reponses:fields().map(f=>({id:f.id,intitule:f.intitule,reponse:readEl(f.el)})) };
+    const tpSeg=tp.replace(/[^A-Za-z0-9-]+/g,'');
+    const fname=`${tpSeg?'TP_'+tpSeg+'_':''}poste${pn}_${t.jour}_${t.hm}.json`;
+    const text=JSON.stringify(data,null,2);
+    if(window.showSaveFilePicker){
+      try{
+        const h=await window.showSaveFilePicker(Object.assign({suggestedName:fname},PICK));
+        const w=await h.createWritable(); await w.write(text); await w.close();
+        setClean(); say('✓ Enregistré dans le fichier « '+h.name+' ».'); return;
+      }catch(e){
+        if(e.name==='AbortError'){ say('Enregistrement annulé.'); return; }
+        console.warn(e); // sinon : téléchargement classique ci-dessous
+      }
+    }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=fname;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },2000);
+    setClean(); say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
+  }
+  document.getElementById('btnSave').onclick=saveFile;
+  document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveFile(); } });
+  async function loadFile(f){
+    let d; try{ d=JSON.parse(await f.text()); }catch(e){ d=null; }
+    if(!d||typeof d!=='object'||!Array.isArray(d.reponses)){ say('Ce fichier n’est pas un fichier de réponses de ce TP : import refusé.',true); return; }
+    if(d.identifiant_tp!==TP_ID){ say('Ce fichier a été enregistré dans un autre TP : import refusé.',true); return; }
+    if(d.version!==TP_VERSION){ say('Ce fichier a été enregistré avec une autre version de ce TP : import refusé.',true); return; }
+    if(hasAnswers()&&!(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?','Importer'))){ say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
+    const map=new Map(d.reponses.map(r=>[r.id,r.reponse]));
+    fields().forEach(x=>writeEl(x.el,map.get(x.id)));
+    if(cfg.afterWrite) cfg.afterWrite();
+    setClean(); say('✓ Réponses du fichier « '+f.name+' » importées.');
+  }
+  const fi=document.getElementById('fileIn');
+  fi.onchange=()=>{ if(fi.files[0]) loadFile(fi.files[0]); fi.value=''; };
+  document.getElementById('btnImport').onclick=async ()=>{
+    if(window.showOpenFilePicker){
+      try{ const [h]=await window.showOpenFilePicker(PICK); return loadFile(await h.getFile()); }
+      catch(e){ if(e.name==='AbortError') return; console.warn(e); }
+    }
+    fi.click();
+  };
+  document.getElementById('btnReset').onclick=async ()=>{
+    if(!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer'))) return;
+    fields().forEach(f=>writeEl(f.el,''));
+    if(cfg.afterWrite) cfg.afterWrite();
+    setClean(); say('Réponses effacées.');
+  };
+  return { markDirty, setClean, say, fields };
+}
+</script>
 <script>
 (function(){
   "use strict";
-  var LS_KEY = "ae-energie-changement-etat";
-  // Copie propre de la page (sans données) pour pouvoir l'enregistrer avec les réponses
-  var prev = document.getElementById("saved-data");
-  var savedEmbedded = null;
-  if (prev) { try { savedEmbedded = JSON.parse(prev.textContent); } catch(e){} prev.parentNode.removeChild(prev); }
-  var SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-
   // ---- Étiquettes des flèches ----
   document.querySelectorAll("[data-tag]").forEach(function(div){
     var id = div.getAttribute("data-tag");
@@ -341,7 +450,7 @@
     mirror();
   }
   function mirror(){
-    var v = (document.querySelector('[data-k="ae_num"]').value || "").trim();
+    var v = (document.getElementById("num-tp").value || "").trim();
     document.querySelectorAll('[data-mirror="ae_num"]').forEach(function(s){ s.textContent = v; });
   }
 
@@ -360,98 +469,53 @@
     });
   });
 
-  // ---- État / sauvegarde ----
-  var dirty = false;
-  var statusEl = document.getElementById("status");
-  var fileHandle = null;
-  function setStatus(t){ statusEl.textContent = t; }
+  // ---- Enregistrement, import, effacement (dispositif standard) ----
+  var dirty = false; // conservé pour compatibilité ; l'état réel est géré par stdSave
   function toast(t){ var e=document.getElementById("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove("show");},2600); }
-  function changed(){
-    dirty = true; setStatus("Modifications non enregistrées"); mirror();
-    try { localStorage.setItem(LS_KEY, JSON.stringify(collect())); } catch(e){}
-  }
-  document.addEventListener("input", function(e){ if (e.target.closest("[data-k]")) changed(); });
-  window.addEventListener("beforeunload", function(e){ if (dirty){ e.preventDefault(); e.returnValue=""; } });
-
-  function slug(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9-]+/g,"_").replace(/^_+|_+$/g,""); }
-  function suggestedName(){
-    var d = collect();
-    var n = new Date(), z = function(x){ return String(x).padStart(2,"0"); };
-    var stamp = n.getFullYear() + "-" + z(n.getMonth()+1) + "-" + z(n.getDate()) + "_" + z(n.getHours()) + "h" + z(n.getMinutes());
-    var poste = slug(d.poste);
-    var parts = ["TP" + (d.ae_num||"").trim(), "Energie_changement_etat", poste ? "Poste" + poste : "", slug(d.nom), slug(d.prenom), stamp].filter(Boolean);
-    return parts.join("_") + ".html";
-  }
-  function buildHTML(){
-    var data = collect();
-    data._enregistre_le = new Date().toISOString();
-    var json = JSON.stringify(data).replace(/</g, "\\u003c");
-    var tag = '<script id="saved-data" type="application/json">' + json + '<\/script>';
-    return SOURCE.replace("</head>", tag + "\n</head>");
-  }
-
-  async function save(){
-    var html = buildHTML();
-    if (window.showSaveFilePicker){
-      try{
-        var handle = await window.showSaveFilePicker({
-          suggestedName: suggestedName(),
-          types: [{ description: "Travail élève (page web)", accept: { "text/html": [".html"] } }]
-        });
-        var w = await handle.createWritable(); await w.write(html); await w.close();
-        fileHandle = handle; dirty = false;
-        setStatus("Enregistré : " + handle.name + " (" + new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) + ")");
-        toast("Travail enregistré ✔");
-        return;
-      } catch(e){
-        if (e && e.name === "AbortError") return;
-      }
-    }
-    // Navigateur sans choix d'emplacement (Firefox, Safari) : téléchargement
-    var name = prompt("Nom du fichier (il sera placé dans votre dossier de téléchargements ; activez « Toujours demander où enregistrer » dans le navigateur pour choisir le dossier) :", suggestedName());
-    if (!name) return;
-    if (!/\.html?$/i.test(name)) name += ".html";
-    var blob = new Blob([html], {type:"text/html"});
-    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-    dirty = false; setStatus("Enregistré : " + name); toast("Travail enregistré ✔");
-  }
-
-  function loadText(text){
-    var data = null;
-    try { data = JSON.parse(text); } catch(e){
-      var m = text.match(/<script id="saved-data" type="application\/json">([\s\S]*?)<\/script>/);
-      if (m) { try { data = JSON.parse(m[1]); } catch(e2){} }
-    }
-    if (!data){ toast("Ce fichier ne contient pas de travail enregistré."); return; }
-    restore(data); dirty = false; setStatus("Travail ouvert");
-    try { localStorage.setItem(LS_KEY, JSON.stringify(collect())); } catch(e){}
-    toast("Travail chargé ✔");
-  }
-  async function openFile(){
-    if (window.showOpenFilePicker){
-      try{
-        var hs = await window.showOpenFilePicker({ types:[{ description:"Travail enregistré", accept:{ "text/html":[".html",".htm"], "application/json":[".json"] } }] });
-        var f = await hs[0].getFile(); loadText(await f.text()); return;
-      } catch(e){ if (e && e.name === "AbortError") return; }
-    }
-    document.getElementById("fileOpen").click();
-  }
-  document.getElementById("fileOpen").addEventListener("change", function(){
-    var f = this.files[0]; if (!f) return;
-    f.text().then(loadText); this.value = "";
+  var TP_ID = "tp-2nde-energie_changement_etat", TP_VERSION = 1;
+  var FIELDS = [
+  ["f1_nom", "Flèche n°1 – nom de la transformation"],
+  ["f1_couleur", "Flèche n°1 – couleur (bleu = endothermique, vert = exothermique)"],
+  ["f2_nom", "Flèche n°2 – nom de la transformation"],
+  ["f2_couleur", "Flèche n°2 – couleur (bleu = endothermique, vert = exothermique)"],
+  ["f3_nom", "Flèche n°3 – nom de la transformation"],
+  ["f3_couleur", "Flèche n°3 – couleur (bleu = endothermique, vert = exothermique)"],
+  ["f4_nom", "Flèche n°4 – nom de la transformation"],
+  ["f4_couleur", "Flèche n°4 – couleur (bleu = endothermique, vert = exothermique)"],
+  ["f5_nom", "Flèche n°5 – nom de la transformation"],
+  ["f5_couleur", "Flèche n°5 – couleur (bleu = endothermique, vert = exothermique)"],
+  ["f6_nom", "Flèche n°6 – nom de la transformation"],
+  ["f6_couleur", "Flèche n°6 – couleur (bleu = endothermique, vert = exothermique)"],
+  ["desc_solide", "Partie I – description de l’état solide"],
+  ["desc_liquide", "Partie I – description de l’état liquide"],
+  ["desc_gaz", "Partie I – description de l’état gazeux"],
+  ["theta_i", "Partie II – température initiale de l’eau θi (°C)"],
+  ["mg_g", "Partie II – masse du glaçon mg (g)"],
+  ["mg_kg", "Partie II – masse du glaçon mg (kg)"],
+  ["theta_f", "Partie II – température finale du mélange θf (°C)"],
+  ["Q_calc", "Partie II – calcul de Q (J)"],
+  ["Lfus_calc", "Partie II – calcul de Lfus (J·g-1)"],
+  ["g1", "Partie III – Lfus (J·g-1) du groupe 1"],
+  ["g2", "Partie III – Lfus (J·g-1) du groupe 2"],
+  ["g3", "Partie III – Lfus (J·g-1) du groupe 3"],
+  ["g4", "Partie III – Lfus (J·g-1) du groupe 4"],
+  ["g5", "Partie III – Lfus (J·g-1) du groupe 5"],
+  ["g6", "Partie III – Lfus (J·g-1) du groupe 6"],
+  ["g7", "Partie III – Lfus (J·g-1) du groupe 7"],
+  ["g8", "Partie III – Lfus (J·g-1) du groupe 8"],
+  ["g9", "Partie III – Lfus (J·g-1) du groupe 9"],
+  ["erreurs", "Partie III – causes d’erreurs possibles"],
+  ["moyenne", "Partie III – valeur moyenne de Lfus (J·g-1)"],
+  ["incertitude", "Partie III – incertitude U(Lfus) (J·g-1)"],
+  ["comparaison", "Partie III – comparaison avec la valeur théorique Lth"]
+  ];
+  var std = stdSave({
+    TP_ID: TP_ID, TP_VERSION: TP_VERSION, FIELDS: FIELDS,
+    writeEl: function(el, v){ v = v == null ? "" : String(v); el.value = v; if (el._apply) el._apply(v); },
+    afterWrite: mirror
   });
-
-  document.getElementById("btnSave").addEventListener("click", save);
-  document.getElementById("btnOpen").addEventListener("click", openFile);
-  document.getElementById("btnPrint").addEventListener("click", function(){ window.print(); });
-  document.addEventListener("keydown", function(e){ if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); save(); } });
-
-  // ---- Restauration au chargement ----
-  if (savedEmbedded){ restore(savedEmbedded); setStatus("Travail enregistré ouvert"); }
-  else {
-    try { var ls = localStorage.getItem(LS_KEY); if (ls){ restore(JSON.parse(ls)); setStatus("Brouillon récupéré (non enregistré)"); } } catch(e){}
-  }
+  function changed(){ std.markDirty(); mirror(); }
+  document.addEventListener("input", function(e){ if (e.target.id === "num-tp") mirror(); });
   mirror();
 })();
 </script>

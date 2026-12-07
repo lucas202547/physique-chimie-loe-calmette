@@ -90,7 +90,22 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
 .actions button{font:inherit;font-weight:600;border-radius:999px;padding:.55rem 1.1rem;cursor:pointer;border:1px solid var(--bleu);background:#fff;color:var(--bleu)}
 .actions button.primary{background:var(--bleu);color:#fff}
 .actions button.danger{border-color:#b3261e;color:#b3261e}
-.saved{font-size:.82rem;color:var(--ok);min-height:1.2em;margin-top:.4rem}
+
+#saveState{font-size:.82rem;color:var(--ok);min-height:1.2em;margin-top:.4rem}#saveState.warn{color:#b3261e;font-weight:600}
+.posteline{margin-top:.6rem}.posteline .badge input[type=text]{width:3.6rem}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg,#fee2e2);color:var(--bad,#b91c1c);border-bottom:2px solid var(--bad,#b91c1c);border-left:8px solid var(--bad,#b91c1c);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
+#bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+#poste.manquant{border:3px solid var(--bad,#b91c1c)!important;background:var(--badbg,#fee2e2)!important}
+.dlg button{font:inherit;font-size:.95rem;padding:6px 14px;border-radius:8px;border:1px solid #c5ccd6;background:#fff;color:#1d2433;cursor:pointer}
+.dlg button.primary{background:#1f5fae;border-color:#1f5fae;color:#fff}
+.palette{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fffbea;border-top:1px solid #ecdc9a;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+.palette-in{max-width:980px;margin:0 auto;padding:5px 16px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.9rem;color:#4d4100}
+.palette span.lbl{color:#6b5a00;font-weight:600;margin-right:4px}
+.palette button{font:inherit;padding:2px 9px;font-weight:500;font-size:.95rem;border:1px solid #c9b64b;border-radius:6px;color:#4d4100;background:#fff;cursor:pointer}
+.palette button:hover{background:#fff4c2}
+body{padding-bottom:64px}
+@media print{.palette{display:none!important}}
 
 .print-only{display:none}
 
@@ -100,7 +115,7 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
   body{background:#fff;color:#000;font-size:11pt}
   header.top{background:none;color:#000;padding:0 0 .4cm;border-bottom:2px solid #000}
   .badge{background:none;color:#000;border:1px solid #000}
-  nav.tabs,.actions,.saved,.goto,.noprint{display:none!important}
+  nav.tabs,.actions,#saveState,#bandeau,.palette,.posteline,.goto,.noprint{display:none!important}
   .panel[hidden]{display:none!important}
   .print-only{display:block}
   .card,.problematique,.competence{background:none!important;border:1px solid #000;border-radius:0;break-inside:avoid;box-shadow:none}
@@ -117,12 +132,14 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
 </style>
 </head>
 <body>
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
 
 <header class="top">
   <div class="container">
     <div class="kicker">Constitution et transformation de la matière</div>
-    <h1><span class="badge">TP <input type="text" data-save="tp-num" id="tp-num" inputmode="numeric" maxlength="3" placeholder="n°" autocomplete="off" aria-label="Numéro du TP (à remplir)" /></span>Dosage par spectrophotométrie</h1>
+    <h1><span class="badge">TP <input type="text" id="num-tp" inputmode="numeric" maxlength="2" placeholder="n°" autocomplete="off" aria-label="Numéro de TP" /></span>Dosage par spectrophotométrie</h1>
     <div class="sub">Suivi de l'évolution d'un système, siège d'une transformation</div>
+    <div class="posteline"><span class="badge">Numéro de poste <input type="text" id="poste" maxlength="4" placeholder="n°" autocomplete="off" aria-label="Numéro de poste" /></span></div>
   </div>
 </header>
 
@@ -131,7 +148,7 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
     <button role="tab" id="tab-enonce" aria-controls="enonce" aria-selected="true" data-tab="enonce">Énoncé et protocole</button>
     <button role="tab" id="tab-reponses" aria-controls="reponses" aria-selected="false" data-tab="reponses">Feuille de réponses</button>
     <span id="etat" role="status"></span>
-    <button type="button" class="save-top" data-export aria-label="Enregistrer mes réponses">💾 Enregistrer</button>
+    <button type="button" class="save-top" id="btnSave" aria-label="Enregistrer mes réponses">💾 Enregistrer</button>
   </div>
 </nav>
 
@@ -223,13 +240,6 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
 
   <h2 class="print-only" style="margin:.5rem 0 .8rem">TP <span class="tpnum">…</span> – Dosage par spectrophotométrie : feuille de réponses</h2>
 
-  <div class="card">
-    <div class="ident">
-      <label class="field">Poste
-        <input type="text" data-save="poste" autocomplete="off" inputmode="numeric" />
-      </label>
-    </div>
-  </div>
 
   <!-- 1 -->
   <article class="card" id="rep-1">
@@ -325,57 +335,170 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
   </article>
 
   <div class="actions">
-    <button class="primary" id="btn-print" type="button">🖨 Imprimer / PDF</button>
-    <button id="btn-export" data-export type="button">💾 Enregistrer mes réponses (.html)</button>
-    <button class="danger" id="btn-reset" type="button">Tout effacer</button>
+    <button class="primary" id="btnSave2" type="button">💾 Enregistrer</button>
+    <button id="btnImport" type="button">📂 Importer mes réponses d'un jour précédent</button>
+    <button class="danger" id="btnReset" type="button">🗑️ Effacer mes réponses</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden />
   </div>
-  <p class="saved" id="saved" role="status" aria-live="polite"></p>
+  <p id="saveState" role="status" aria-live="polite"></p>
 </section>
 
 </main>
+<div class="palette" aria-label="Aide à la saisie">
+  <div class="palette-in">
+    <span class="lbl" title="Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer">Insérer dans la réponse :</span>
+    <button type="button" data-ins="→" title="Flèche de réaction">→</button>
+    <button type="button" data-ins="⇌" title="Double flèche">⇌</button>
+    <button type="button" data-ins="e⁻" title="Électron">e⁻</button>
+    <button type="button" data-ins="⁺" title="Exposant +">⁺</button>
+    <button type="button" data-ins="⁻" title="Exposant −">⁻</button>
+    <button type="button" data-ins="²⁺" title="Exposant 2+">²⁺</button>
+    <button type="button" data-ins="²⁻" title="Exposant 2−">²⁻</button>
+    <button type="button" data-ins="³⁺" title="Exposant 3+">³⁺</button>
+    <button type="button" data-ins="₂" title="Indice 2">₂</button>
+    <button type="button" data-ins="₃" title="Indice 3">₃</button>
+    <button type="button" data-ins="₄" title="Indice 4">₄</button>
+    <button type="button" data-ins="(aq)">(aq)</button>
+    <button type="button" data-ins="(s)">(s)</button>
+    <button type="button" data-ins="(ℓ)">(ℓ)</button>
+    <button type="button" data-ins="(g)">(g)</button>
+  </div>
+</div>
 
+<script id="std-save">
+// Dispositif standard d'enregistrement : pas de sauvegarde automatique ni de localStorage ;
+// les réponses ne sont conservées que par « Enregistrer ».
+function stdSave(cfg){
+  const TP_ID=cfg.TP_ID, TP_VERSION=cfg.TP_VERSION;
+  const getEl=cfg.getEl||(id=>document.querySelector('[data-k="'+id+'"]'));
+  const readEl=cfg.readEl||(el=>el.value);
+  const writeEl=cfg.writeEl||((el,v)=>{ el.value=v==null?'':String(v); });
+  const fields=()=>(typeof cfg.FIELDS==='function'?cfg.FIELDS():cfg.FIELDS).map(([id,intitule])=>({id,intitule,el:getEl(id)})).filter(f=>f.el);
+  const poste=document.getElementById('poste'), numTp=document.getElementById('num-tp');
+  const etat=document.getElementById('etat'), st=document.getElementById('saveState');
+  const say=(txt,warn)=>{ st.className=warn?'warn':''; st.textContent=txt; };
+  const hasAnswers=cfg.hasAnswers||(()=>fields().some(f=>readEl(f.el)!==''));
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que des réponses ne sont pas enregistrées
+  let dirty=false;
+  const markDirty=()=>{ dirty=true; etat.textContent='⚠ Modifications non enregistrées'; st.textContent=''; };
+  const setClean=()=>{ dirty=false; etat.textContent=''; };
+  const tracked=t=>t.id!=='fileIn'&&(cfg.tracked?(t===poste||t===numTp||cfg.tracked(t)):(cfg.trackAll||t===poste||t===numTp||fields().some(f=>f.el===t)));
+  const onEdit=e=>{ const t=e.target; if(t&&t.matches&&t.matches('input,textarea,select')&&tracked(t)) markDirty(); };
+  document.addEventListener('input',onEdit); document.addEventListener('change',onEdit);
+  window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+  // Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules
+  const bandeau=document.getElementById('bandeau');
+  const cacher=()=>{ bandeau.classList.remove('on'); poste.classList.remove('manquant'); };
+  document.getElementById('bandeauFermer').onclick=cacher;
+  poste.addEventListener('input',()=>{ poste.value=poste.value.toUpperCase().replace(/[^0-9A-Z]/g,'').match(/^(\d+[A-Z]?)?/)[0].slice(0,4); if(poste.value) cacher(); });
+  function askConfirm(msg,okLabel){
+    return new Promise(res=>{
+      const o=document.createElement('div');
+      o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+      o.innerHTML='<div class="dlg" role="alertdialog" aria-modal="true" style="background:#fff;color:#1d2433;border:1px solid #c5ccd6;border-radius:10px;padding:18px 20px;max-width:420px;font-size:15px;line-height:1.45;font-family:system-ui,Segoe UI,sans-serif"><p style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-r="0">Annuler</button><button type="button" data-r="1" class="primary"></button></div></div>';
+      o.querySelector('p').textContent=msg; o.querySelector('[data-r="1"]').textContent=okLabel;
+      const end=v=>{ document.removeEventListener('keydown',onKey,true); o.remove(); res(v); };
+      const onKey=e=>{ if(e.key==='Escape'){ e.preventDefault(); end(false); } };
+      o.addEventListener('click',e=>{ const b=e.target.closest('button[data-r]'); if(b) end(b.dataset.r==='1'); });
+      document.addEventListener('keydown',onKey,true);
+      document.body.appendChild(o); o.querySelector('[data-r="0"]').focus();
+    });
+  }
+  // Date et heure d'Europe/Paris, au format ISO 8601 avec décalage horaire
+  function parisNow(){
+    const now=new Date();
+    const f=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    const p=Object.fromEntries(f.formatToParts(now).map(x=>[x.type,x.value]));
+    const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+    const off=Math.round((asUTC-Math.floor(now.getTime()/1000)*1000)/60000);
+    const a=Math.abs(off), pad=n=>String(n).padStart(2,'0');
+    return { iso:`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`, jour:`${p.year}-${p.month}-${p.day}`, hm:p.hour+p.minute };
+  }
+  const PICK={ id:'tp-physique-chimie', startIn:'documents', types:[{description:'Réponses du TP (JSON)',accept:{'application/json':['.json']}}] };
+  async function saveFile(){
+    const pn=poste.value.trim();
+    if(!pn){ say(''); bandeau.classList.add('on'); poste.classList.add('manquant'); poste.focus({preventScroll:true}); return; }
+    cacher();
+    const t=parisNow(), tp=numTp.value.trim();
+    const data={ identifiant_tp:TP_ID, version:TP_VERSION, numero_tp:tp, numero_poste:pn, date_heure:t.iso,
+      reponses:fields().map(f=>({id:f.id,intitule:f.intitule,reponse:readEl(f.el)})) };
+    const tpSeg=tp.replace(/[^A-Za-z0-9-]+/g,'');
+    const fname=`${tpSeg?'TP_'+tpSeg+'_':''}poste${pn}_${t.jour}_${t.hm}.json`;
+    const text=JSON.stringify(data,null,2);
+    if(window.showSaveFilePicker){
+      try{
+        const h=await window.showSaveFilePicker(Object.assign({suggestedName:fname},PICK));
+        const w=await h.createWritable(); await w.write(text); await w.close();
+        setClean(); say('✓ Enregistré dans le fichier « '+h.name+' ».'); return;
+      }catch(e){
+        if(e.name==='AbortError'){ say('Enregistrement annulé.'); return; }
+        console.warn(e); // sinon : téléchargement classique ci-dessous
+      }
+    }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=fname;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },2000);
+    setClean(); say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
+  }
+  document.getElementById('btnSave').onclick=saveFile;
+  document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveFile(); } });
+  async function loadFile(f){
+    let d; try{ d=JSON.parse(await f.text()); }catch(e){ d=null; }
+    if(!d||typeof d!=='object'||!Array.isArray(d.reponses)){ say('Ce fichier n’est pas un fichier de réponses de ce TP : import refusé.',true); return; }
+    if(d.identifiant_tp!==TP_ID){ say('Ce fichier a été enregistré dans un autre TP : import refusé.',true); return; }
+    if(d.version!==TP_VERSION){ say('Ce fichier a été enregistré avec une autre version de ce TP : import refusé.',true); return; }
+    if(hasAnswers()&&!(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?','Importer'))){ say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
+    const map=new Map(d.reponses.map(r=>[r.id,r.reponse]));
+    if(cfg.prepare) cfg.prepare(map);
+    fields().forEach(x=>writeEl(x.el,map.get(x.id)));
+    if(cfg.afterWrite) cfg.afterWrite();
+    setClean(); say('✓ Réponses du fichier « '+f.name+' » importées.');
+  }
+  const fi=document.getElementById('fileIn');
+  fi.onchange=()=>{ if(fi.files[0]) loadFile(fi.files[0]); fi.value=''; };
+  document.getElementById('btnImport').onclick=async ()=>{
+    if(window.showOpenFilePicker){
+      try{ const [h]=await window.showOpenFilePicker(PICK); return loadFile(await h.getFile()); }
+      catch(e){ if(e.name==='AbortError') return; console.warn(e); }
+    }
+    fi.click();
+  };
+  document.getElementById('btnReset').onclick=async ()=>{
+    if(!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer'))) return;
+    if(cfg.onReset) cfg.onReset(); else fields().forEach(f=>writeEl(f.el,''));
+    if(cfg.afterWrite) cfg.afterWrite();
+    setClean(); say('Réponses effacées.');
+  };
+  return { markDirty, setClean, say, fields };
+}
+</script>
+<script id="std-palette">
+/* Aide à la saisie : n'agit que dans les <textarea> de réponse (sélecteur transmis) */
+function stdPalette(sel){
+  let last=null;
+  document.addEventListener('focusin',e=>{ const t=e.target; if(t&&t.matches&&t.matches(sel)) last=t; });
+  document.querySelectorAll('.palette button[data-ins]').forEach(b=>{
+    b.addEventListener('mousedown',e=>e.preventDefault());
+    b.addEventListener('click',()=>{
+      const el=last; if(!el){ const s=document.getElementById('saveState'); if(s){ s.className=''; s.textContent='Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer.'; } return; }
+      const s=b.getAttribute('data-ins'); let a=el.selectionStart, z=el.selectionEnd;
+      if(typeof a!=='number'){ a=z=el.value.length; }
+      el.value=el.value.slice(0,a)+s+el.value.slice(z);
+      const pos=a+s.length; el.focus(); try{ el.setSelectionRange(pos,pos); }catch(e){}
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  });
+}
+</script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const PREFIX = 'tp1-TP_dosage_spectrophotometrique-';
+  // Pas de sauvegarde automatique ni de localStorage : les réponses ne sont conservées que par « Enregistrer ».
   const fields = Array.from(document.querySelectorAll('[data-save]'));
-  const savedMsg = document.getElementById('saved');
-  let timer;
-  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier
-  let dirty = false;
-  const etat = document.getElementById('etat');
-  const markDirty = () => { dirty = true; etat.textContent = '⚠ Modifications non enregistrées'; };
-  const setClean = () => { dirty = false; etat.textContent = ''; };
-  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-
-  const store = {
-    get(k){ try { return localStorage.getItem(PREFIX + k); } catch (e) { return null; } },
-    set(k, v){ try { localStorage.setItem(PREFIX + k, v); return true; } catch (e) { return false; } },
-    del(k){ try { localStorage.removeItem(PREFIX + k); } catch (e) {} }
-  };
-
-  const read = el => el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
-  const write = (el, v) => { if (el.type === 'checkbox') el.checked = v === '1'; else el.value = v; };
-
   const grow = el => {
     if (el.tagName !== 'TEXTAREA') return;
     el.style.height = 'auto';
     el.style.height = Math.max(el.scrollHeight + 2, 0) + 'px';
   };
-
-  fields.forEach(el => {
-    const v = store.get(el.dataset.save);
-    if (v !== null) write(el, v);
-    grow(el);
-    el.addEventListener('input', () => {
-      markDirty();
-      store.set(el.dataset.save, read(el));
-      grow(el);
-      savedMsg.textContent = '✓ Enregistré sur cet appareil';
-      clearTimeout(timer);
-      timer = setTimeout(() => { savedMsg.textContent = ''; }, 1800);
-    });
-    el.addEventListener('change', () => { markDirty(); store.set(el.dataset.save, read(el)); });
-  });
+  fields.forEach(el => { grow(el); el.addEventListener('input', () => grow(el)); });
 
   // Onglets
   const tabs = Array.from(document.querySelectorAll('[data-tab]'));
@@ -393,18 +516,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 
-  // Impression : afficher les deux volets
-  const printAll = () => {
-    const wasHidden = panels.enonce.hidden || panels.reponses.hidden;
-    panels.enonce.hidden = false; panels.reponses.hidden = false;
-    panels.reponses.querySelectorAll('textarea').forEach(grow);
-    window.print();
-    if (wasHidden) show(tabs.find(t => t.getAttribute('aria-selected') === 'true').dataset.tab);
-  };
-  document.getElementById('btn-print').addEventListener('click', printAll);
-
   // Numéro du TP : titre de page et titre d'impression
-  const tpInput = document.getElementById('tp-num');
+  const tpInput = document.getElementById('num-tp');
   const majTitre = () => {
     const n = tpInput.value.trim();
     document.title = 'TP' + (n ? ' ' + n : '') + ' — Dosage par spectrophotométrie';
@@ -413,119 +526,50 @@ document.addEventListener('DOMContentLoaded', () => {
   tpInput.addEventListener('input', majTitre);
   majTitre();
 
-  // Enregistrement des réponses : fichier HTML lisible (double-clic) + données JSON intégrées
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const val = k => { const el = document.querySelector('[data-save="' + k + '"]'); return el ? el.value.trim() : ''; };
-  const p2 = n => String(n).padStart(2, '0');
-  const slug = s => s.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '');
-
-  const collecter = () => {
-    const maintenant = new Date();
-    const colonnes = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
-    return {
-      tp: val('tp-num'),
-      poste: val('poste'),
-      date: maintenant.getFullYear() + '-' + p2(maintenant.getMonth() + 1) + '-' + p2(maintenant.getDate()),
-      heure: p2(maintenant.getHours()) + ':' + p2(maintenant.getMinutes()),
-      reponses: {
-        echelle_de_teinte: {
-          colonnes,
-          Ci_umol_L: ['10', '8,0', '6,0', '4,0', '2,0', val('d-c5'), val('d-c6')],
-          Vi_mL: ['', '8,0', '6,0', val('d-v3'), '2,0', '1,0', '0,50'],
-          Veau_mL: ['', val('d-e1'), val('d-e2'), val('d-e3'), '8,0', val('d-e5'), val('d-e6')],
-          calculs_S4: val('calc-s4')
-        },
-        mesures: {
-          longueur_d_onde: val('lambda'),
-          colonnes: colonnes.concat(['Schtroumpf']),
-          Ci_umol_L: ['10', '8,0', '6,0', '4,0', '2,0', val('m-c5'), val('m-c6'), ''],
-          A: [val('a-0'), val('a-1'), val('a-2'), val('a-3'), val('a-4'), val('a-5'), val('a-6'), val('a-b')]
-        },
-        courbe_d_etalonnage: {
-          equation: val('equation'),
-          justification_modele: val('modele'),
-          concentration_schtroumpf: val('conc')
-        },
-        problematique: val('probleme')
-      }
-    };
-  };
-
-  const rendreHTML = d => {
-    const r = d.reponses, e = r.echelle_de_teinte, m = r.mesures;
-    const ligne = (titre, tab) => '<tr><th scope="row">' + titre + '</th>' + tab.map(c => '<td>' + (esc(c) || '&nbsp;') + '</td>').join('') + '</tr>';
-    const entete = cols => '<tr><th></th>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>';
-    const bloc = (q, t) => '<h3>' + q + '</h3><div class="rep">' + (esc(t) || '<span class="vide">(pas de réponse)</span>') + '</div>';
-    const json = JSON.stringify(d, null, 2).replace(/</g, '\\u003c');
-    return '<!DOCTYPE html>\n<html lang="fr"><head><meta charset="UTF-8" />' +
-      '<meta name="viewport" content="width=device-width, initial-scale=1.0" />' +
-      '<title>TP ' + esc(d.tp) + ' — poste ' + esc(d.poste) + ' — ' + esc(d.date) + ' ' + esc(d.heure) + '</title>' +
-      '<style>body{font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:1.5rem auto;padding:0 1rem;color:#000;line-height:1.5}' +
-      'h1{font-size:1.4rem;margin-bottom:.3rem}h2{font-size:1.1rem;border-bottom:2px solid #000;margin-top:1.6rem}h3{font-size:1rem;margin:1rem 0 .3rem}' +
-      '.meta{border:1px solid #000;padding:.6rem .9rem;margin:.8rem 0}' +
-      'table{border-collapse:collapse;width:100%;margin:.5rem 0}th,td{border:1px solid #000;padding:.3rem .5rem;text-align:center}th:first-child{text-align:left;white-space:nowrap}' +
-      '.rep{border:1px solid #000;padding:.5rem .7rem;white-space:pre-wrap;min-height:2rem}.vide{font-style:italic;color:#555}</style></head><body>' +
-      '<h1>TP ' + esc(d.tp) + ' – Dosage par spectrophotométrie : réponses de l\'élève</h1>' +
-      '<div class="meta"><strong>Poste :</strong> ' + esc(d.poste) +
-      '<br /><strong>Enregistré le :</strong> ' + esc(d.date) + ' à ' + esc(d.heure) + '</div>' +
-      '<h2>1. Réalisation de l\'échelle de teinte</h2><table>' + entete(e.colonnes) +
-      ligne('C<sub>i</sub> (µmol.L<sup>-1</sup>)', e.Ci_umol_L) + ligne('V<sub>i</sub> (mL)', e.Vi_mL) + ligne('V<sub>eau</sub> (mL)', e.Veau_mL) + '</table>' +
-      bloc('Calculs pour la solution S<sub>4</sub>', e.calculs_S4) +
-      '<h2>2. Mesure de l\'absorbance</h2>' + bloc('Choix de la longueur d\'onde', m.longueur_d_onde) +
-      '<table>' + entete(m.colonnes) + ligne('C<sub>i</sub> (µmol.L<sup>-1</sup>)', m.Ci_umol_L) + ligne('A', m.A) + '</table>' +
-      '<h2>3. Courbe d\'étalonnage</h2>' + bloc('Équation du modèle', r.courbe_d_etalonnage.equation) +
-      bloc('Justification du modèle', r.courbe_d_etalonnage.justification_modele) +
-      bloc('Concentration de la solution « Schtroumpf »', r.courbe_d_etalonnage.concentration_schtroumpf) +
-      '<h2>4. Réponse à la problématique</h2><div class="rep">' + (esc(r.problematique) || '<span class="vide">(pas de réponse)</span>') + '</div>' +
-      '\n<script type="application/json" id="donnees-tp">\n' + json + '\n</' + 'script>\n</body></html>\n';
-  };
-
-  const flash = () => {
-    const b = document.querySelector('.save-top');
-    b.textContent = '✓ Enregistré';
-    setTimeout(() => { b.textContent = '💾 Enregistrer'; }, 2500);
-  };
-  const exporter = async () => {
-    clearTimeout(timer);
-    const d = collecter();
-    const nom = 'TP' + (slug(d.tp) || 'X') + '_poste' + (slug(d.poste) || 'X') + '_' + d.date + '_' + d.heure.replace(':', 'h') + '.html';
-    const blob = new Blob([rendreHTML(d)], { type: 'text/html;charset=utf-8' });
-    try {
-      if (typeof window.showSaveFilePicker === 'function') {
-        const handle = await window.showSaveFilePicker({
-          suggestedName: nom,
-          types: [{ description: 'Réponses du TP (HTML)', accept: { 'text/html': ['.html'] } }]
-        });
-        const w = await handle.createWritable();
-        await w.write(blob);
-        await w.close();
-        setClean();
-        savedMsg.textContent = '✓ Fichier enregistré : ' + handle.name;
-        flash();
-        return;
-      }
-    } catch (err) {
-      if (err && err.name === 'AbortError') { savedMsg.textContent = 'Enregistrement annulé'; return; }
-    }
-    // Navigateur sans choix de dossier (Firefox, Safari) : téléchargement classique
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = nom;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    savedMsg.textContent = '✓ Fichier téléchargé : ' + nom + ' (dossier de téléchargement du navigateur)';
-    setClean();
-    flash();
-  };
-  document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exporter));
-
-  // Effacer
-  document.getElementById('btn-reset').addEventListener('click', () => {
-    if (!window.confirm('Effacer toutes tes réponses et ta progression sur cet appareil ?')) return;
-    fields.forEach(el => { write(el, el.type === 'checkbox' ? '0' : ''); store.del(el.dataset.save); grow(el); });
-    setClean();
-    savedMsg.textContent = 'Réponses effacées';
+  // Enregistrement, import, effacement (dispositif standard)
+  const FIELDS = [
+  ["chk-1a", "Énoncé – étape réalisée (case cochée) : À partir de S0, préparer par dilution 10,0 mL de chacune des…"],
+  ["chk-2a", "Énoncé – étape réalisée (case cochée) : Sur la feuille de réponses, justifier le choix de la longueur d'onde…"],
+  ["chk-2b", "Énoncé – étape réalisée (case cochée) : Mesurer les absorbances de chacune de vos solutions à l'aide d'un des…"],
+  ["chk-2h", "Énoncé – étape réalisée (case cochée) : Tracer le graphique de l'absorbance A en fonction de la concentration…"],
+  ["chk-2i", "Énoncé – étape réalisée (case cochée) : Modéliser la courbe obtenue."],
+  ["chk-2j", "Énoncé – étape réalisée (case cochée) : Relever, sur la feuille de réponses, l'équation de la droite obtenue."],
+  ["chk-2k", "Énoncé – étape réalisée (case cochée) : Répondre aux questions sur la feuille de réponses."],
+  ["chk-3a", "Énoncé – étape réalisée (case cochée) : Répondre sur la feuille de réponses."],
+  ["d-c5", "Échelle de teinte – concentration Ci de S5 (µmol.L-1)"],
+  ["d-c6", "Échelle de teinte – concentration Ci de S6 (µmol.L-1)"],
+  ["d-v3", "Échelle de teinte – volume Vi de S3 (mL)"],
+  ["d-e1", "Échelle de teinte – volume d’eau Veau de S1 (mL)"],
+  ["d-e2", "Échelle de teinte – volume d’eau Veau de S2 (mL)"],
+  ["d-e3", "Échelle de teinte – volume d’eau Veau de S3 (mL)"],
+  ["d-e5", "Échelle de teinte – volume d’eau Veau de S5 (mL)"],
+  ["d-e6", "Échelle de teinte – volume d’eau Veau de S6 (mL)"],
+  ["calc-s4", "Échelle de teinte – calculs de dilution pour S4"],
+  ["lambda", "Mesures – choix de la longueur d’onde"],
+  ["m-c5", "Mesures – concentration Ci de S5 (µmol.L-1)"],
+  ["m-c6", "Mesures – concentration Ci de S6 (µmol.L-1)"],
+  ["a-0", "Mesures – absorbance A de S0"],
+  ["a-1", "Mesures – absorbance A de S1"],
+  ["a-2", "Mesures – absorbance A de S2"],
+  ["a-3", "Mesures – absorbance A de S3"],
+  ["a-4", "Mesures – absorbance A de S4"],
+  ["a-5", "Mesures – absorbance A de S5"],
+  ["a-6", "Mesures – absorbance A de S6"],
+  ["a-b", "Mesures – absorbance A de la solution Schtroumpf"],
+  ["equation", "Courbe d’étalonnage – équation du modèle"],
+  ["modele", "Courbe d’étalonnage – justification du modèle"],
+  ["conc", "Courbe d’étalonnage – concentration de la solution Schtroumpf"],
+  ["probleme", "Réponse à la problématique"]
+  ];
+  stdSave({
+    TP_ID: 'tp-1spe-dosage_spectrophotometrique', TP_VERSION: 1, FIELDS,
+    getEl: id => document.querySelector('[data-save="' + id + '"]'),
+    readEl: el => el.type === 'checkbox' ? (el.checked ? 'coché' : '') : el.value,
+    writeEl: (el, v) => { if (el.type === 'checkbox') el.checked = v === 'coché'; else el.value = v == null ? '' : String(v); },
+    afterWrite: () => fields.forEach(grow)
   });
+  document.getElementById('btnSave2').addEventListener('click', () => document.getElementById('btnSave').click());
+  stdPalette('textarea[data-save]');
 });
 </script>
 </body>
