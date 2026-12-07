@@ -30,6 +30,7 @@ nav.tabs{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px soli
 nav.tabs .container{display:flex;gap:.25rem;overflow-x:auto}
 nav.tabs button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:.8rem 1rem;font:inherit;font-weight:600;color:var(--gris);cursor:pointer}
 nav.tabs button[aria-selected="true"]{color:var(--bleu);border-color:var(--bleu)}
+nav.tabs #etat{flex:0 0 auto;align-self:center;font-weight:700;font-size:.85rem;color:#b3261e;white-space:nowrap;margin-left:auto}
 nav.tabs button.save-top{flex:0 0 auto;margin:.4rem 0;border:1px solid var(--bleu);border-radius:999px;background:var(--bleu);color:#fff;padding:.3rem .9rem;border-bottom-width:1px}
 nav.tabs button:focus-visible{outline:2px solid var(--bleu);outline-offset:-2px}
 
@@ -129,6 +130,7 @@ table.saisie td.na{color:#aab;background:#f3f4f9}
   <div class="container" role="tablist">
     <button role="tab" id="tab-enonce" aria-controls="enonce" aria-selected="true" data-tab="enonce">Énoncé et protocole</button>
     <button role="tab" id="tab-reponses" aria-controls="reponses" aria-selected="false" data-tab="reponses">Feuille de réponses</button>
+    <span id="etat" role="status"></span>
     <button type="button" class="save-top" data-export aria-label="Enregistrer mes réponses">💾 Enregistrer</button>
   </div>
 </nav>
@@ -338,6 +340,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const fields = Array.from(document.querySelectorAll('[data-save]'));
   const savedMsg = document.getElementById('saved');
   let timer;
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier
+  let dirty = false;
+  const etat = document.getElementById('etat');
+  const markDirty = () => { dirty = true; etat.textContent = '⚠ Modifications non enregistrées'; };
+  const setClean = () => { dirty = false; etat.textContent = ''; };
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   const store = {
     get(k){ try { return localStorage.getItem(PREFIX + k); } catch (e) { return null; } },
@@ -359,13 +367,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (v !== null) write(el, v);
     grow(el);
     el.addEventListener('input', () => {
+      markDirty();
       store.set(el.dataset.save, read(el));
       grow(el);
       savedMsg.textContent = '✓ Enregistré sur cet appareil';
       clearTimeout(timer);
       timer = setTimeout(() => { savedMsg.textContent = ''; }, 1800);
     });
-    el.addEventListener('change', () => store.set(el.dataset.save, read(el)));
+    el.addEventListener('change', () => { markDirty(); store.set(el.dataset.save, read(el)); });
   });
 
   // Onglets
@@ -490,6 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const w = await handle.createWritable();
         await w.write(blob);
         await w.close();
+        setClean();
         savedMsg.textContent = '✓ Fichier enregistré : ' + handle.name;
         flash();
         return;
@@ -504,6 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     savedMsg.textContent = '✓ Fichier téléchargé : ' + nom + ' (dossier de téléchargement du navigateur)';
+    setClean();
     flash();
   };
   document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exporter));
@@ -512,6 +523,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-reset').addEventListener('click', () => {
     if (!window.confirm('Effacer toutes tes réponses et ta progression sur cet appareil ?')) return;
     fields.forEach(el => { write(el, el.type === 'checkbox' ? '0' : ''); store.del(el.dataset.save); grow(el); });
+    setClean();
     savedMsg.textContent = 'Réponses effacées';
   });
 });

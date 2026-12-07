@@ -105,6 +105,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
 .savebar input.court{width:5em;text-align:center;font:inherit;font-size:14px;padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
 .savebar .aide{color:var(--muted);font-size:13px}
 #saveState{font-size:13px;color:var(--muted)}#saveState.warn{font-size:14px;font-weight:700;color:var(--red)}
+#etat{font-size:14px;font-weight:700;color:var(--red)}
 #bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:#fbe3e0;color:#7d1d14;border-bottom:2px solid var(--red);border-left:8px solid var(--red);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
 #bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
@@ -123,6 +124,7 @@ kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 4p
   <button class="btn" id="openFile" title="Recharger un fichier produit par « Enregistrer »">📂 Importer mes réponses d'un jour précédent</button>
   <button class="btn danger" id="resetAll" title="Effacer toutes vos réponses">🗑 Effacer mes réponses</button>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  <span id="etat" role="status"></span>
   <span id="saveState"></span>
 </div>
 <main>
@@ -589,6 +591,12 @@ function parisNow(){const now=new Date();
   const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
   const off=Math.round((asUTC-Math.floor(now.getTime()/1000)*1000)/60000);const a=Math.abs(off),pad=n=>String(n).padStart(2,'0');
   return {iso:`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`,jour:`${p.year}-${p.month}-${p.day}`,hm:p.hour+p.minute};}
+/* ---- avertissement avant de quitter : indicateur + avertissement du navigateur tant que des réponses ne sont pas enregistrées ---- */
+let dirty=false;
+function markDirty(){dirty=true;document.getElementById('etat').textContent='⚠ Modifications non enregistrées';document.getElementById('saveState').textContent='';}
+function setClean(){dirty=false;document.getElementById('etat').textContent='';}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('input,textarea,select')&&(t.id==='poste'||t.id==='num-tp'||fieldList().some(f=>f.el===t)))markDirty();});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 function setupSave(){
   const stEl=document.getElementById('saveState'),poste=document.getElementById('poste'),numTp=document.getElementById('num-tp'),bandeau=document.getElementById('bandeau');
   const say=(html,warn)=>{stEl.className=warn?'warn':'';stEl.textContent=html;};
@@ -608,12 +616,12 @@ function setupSave(){
     const text=JSON.stringify(data,null,2);
     if(window.showSaveFilePicker){
       try{const h=await window.showSaveFilePicker(Object.assign({suggestedName:fname},PICK));
-        const w=await h.createWritable();await w.write(text);await w.close();say('✓ Enregistré dans le fichier « '+h.name+' ».');return;}
+        const w=await h.createWritable();await w.write(text);await w.close();setClean();say('✓ Enregistré dans le fichier « '+h.name+' ».');return;}
       catch(e){if(e.name==='AbortError'){say('Enregistrement annulé.');return;}console.warn(e);}
     }
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=fname;
     document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},2000);
-    say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
+    setClean();say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
   };
   const loadFile=async f=>{
     let d;try{d=JSON.parse(await f.text());}catch(e){d=null;}
@@ -623,7 +631,7 @@ function setupSave(){
     if(hasAnswers()&&!(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?','Importer'))){say('Import annulé : vos réponses n’ont pas été modifiées.');return;}
     const map=new Map(d.reponses.map(r=>[r.id,r.reponse]));
     fieldList().forEach(x=>{if(x.el){const v=map.get(x.id);x.el.value=v==null?'':String(v);}});
-    say('✓ Réponses du fichier « '+f.name+' » importées.');
+    setClean();say('✓ Réponses du fichier « '+f.name+' » importées.');
   };
   const fi=document.getElementById('fileIn');
   fi.onchange=()=>{if(fi.files[0])loadFile(fi.files[0]);fi.value='';};
@@ -633,7 +641,7 @@ function setupSave(){
     fi.click();};
   document.getElementById('resetAll').onclick=async()=>{
     if(!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer')))return;
-    fieldList().forEach(f=>{if(f.el)f.el.value='';});say('Réponses effacées.');};
+    fieldList().forEach(f=>{if(f.el)f.el.value='';});setClean();say('Réponses effacées.');};
 }
 
 /* onglets */

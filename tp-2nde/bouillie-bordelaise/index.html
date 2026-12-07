@@ -40,6 +40,7 @@ nav.sommaire a:hover{background:var(--bleu-clair)}
 .identite label{display:flex;flex-direction:column;font-size:.8rem;color:var(--gris);flex:0 1 200px}
 .save-msg{font-size:.9rem;color:var(--vert);flex:1 1 200px;align-self:center}
 .save-msg.err{color:var(--rouge)}
+#etat{font-size:.9rem;font-weight:700;color:var(--rouge);align-self:center}
 .enreg{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;flex:1 1 220px}
 .enreg .fb{margin:0}
 .identite input{font:inherit;padding:8px 10px;border:1px solid var(--bord);border-radius:8px;margin-top:3px;color:var(--texte)}
@@ -187,6 +188,7 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
 <div class="identite">
   <label>Numéro de poste <input type="text" id="poste" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="ex. : 4"></label>
   <button class="btn" id="btn-save" type="button">💾 Enregistrer</button>
+  <span id="etat" role="status"></span>
   <span class="save-msg" id="save-msg" role="status"></span>
 </div>
 
@@ -530,6 +532,13 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
     $$('input[type=checkbox]').forEach(function(el){if(state['c:'+el.name+el.value])el.checked=true});
   }
   restore();
+  /* Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier */
+  var dirty=false;
+  function markDirty(e){var t=e&&e.target;if(!t||!t.matches||!t.matches('input,textarea,select'))return;if(t.id&&t.id.indexOf('s-')===0)return;dirty=true;$('#etat').textContent='⚠ Modifications non enregistrées';$('#save-msg').textContent=''}
+  function setClean(){dirty=false;$('#etat').textContent=''}
+  document.addEventListener('input',markDirty);
+  document.addEventListener('change',markDirty);
+  window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue=''}});
   document.addEventListener('input',saveFields);
   document.addEventListener('change',saveFields);
 
@@ -614,12 +623,13 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
     var contenu=texteSauvegarde(poste);
     if(window.showSaveFilePicker){
       window.showSaveFilePicker({suggestedName:nom,types:[{description:'Fichier texte',accept:{'text/plain':['.txt']}}]})
-        .then(function(h){return h.createWritable().then(function(w){return w.write(contenu).then(function(){return w.close()})}).then(function(){msg('✔ Enregistré : '+h.name)})})
+        .then(function(h){return h.createWritable().then(function(w){return w.write(contenu).then(function(){return w.close()})}).then(function(){setClean();msg('✔ Enregistré : '+h.name)})})
         .catch(function(e){if(e&&e.name==='AbortError')return;msg('L\'enregistrement a échoué.',true)});
     }else{
       var a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob(['\ufeff'+contenu],{type:'text/plain;charset=utf-8'}));
       a.download=nom;document.body.appendChild(a);a.click();a.remove();
+      setClean();
       msg('✔ Fichier « '+nom+' » téléchargé (dans le dossier de téléchargements de ton navigateur).');
     }
   });
@@ -628,6 +638,7 @@ footer{margin-top:40px;font-size:.85rem;color:var(--gris);text-align:center}
   $('#btn-reset').addEventListener('click',function(){
     if(!confirm('Effacer toutes tes réponses ?'))return;
     try{localStorage.removeItem(KEY)}catch(e){}
+    setClean();
     location.reload();
   });
 })();

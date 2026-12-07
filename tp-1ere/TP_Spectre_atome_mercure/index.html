@@ -142,6 +142,7 @@ tr.active td:first-child{background:#fff4c7}
 .save{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .top .save .btn{background:#fbbf24;border-color:#fbbf24;color:#1d2433;font-weight:600}
 .top .save .hint{color:#dfe5f2;margin:0}
+#etat{font-weight:700;font-size:.95rem;color:#ffb3a7}
 .top .fb{max-width:70ch}
 footer{font-size:.85rem;color:var(--muted);text-align:center;padding:30px 0}
 @media print{.bar,.actions,.save,footer{display:none}.q,.card{box-shadow:none;break-inside:avoid}}
@@ -182,6 +183,7 @@ footer{font-size:.85rem;color:var(--muted);text-align:center;padding:30px 0}
       <label for="poste"><b>Numéro de poste</b></label>
       <input id="poste" class="num" inputmode="numeric" autocomplete="off" />
       <button class="btn" id="save">Enregistrer</button>
+      <span id="etat" role="status"></span>
       <span class="hint" id="save-hint">Le navigateur demande où enregistrer le fichier.</span>
     </div>
     <div class="fb" id="fb-save"></div>
@@ -441,7 +443,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const KEY = 'tp-spectre-atome-mercure-v2';
   let S = { ok: {}, placed: {}, qcm: {}, inputs: {}, rect: [null, null, null], trans: {}, recheck: {} };
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) { /* stockage indisponible */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignoré */ } };
+  /* Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier */
+  let dirty = false, ready = false;
+  const markDirty = () => { if (!ready) return; dirty = true; const e = document.getElementById('etat'); if (e) e.textContent = '⚠ Modifications non enregistrées'; };
+  const setClean = () => { dirty = false; const e = document.getElementById('etat'); if (e) e.textContent = ''; };
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignoré */ } markDirty(); };
 
   /* ============ Animation du document 1 ============ */
   (() => {
@@ -890,10 +897,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (canPick) {
         const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Fichier JSON', accept: { 'application/json': ['.json'] } }] });
         const w = await handle.createWritable(); await w.write(blob); await w.close();
+        setClean();
         feedback('fb-save', 'ok', `Travail enregistré : ${handle.name}`);
       } else {
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        setClean();
         feedback('fb-save', 'ok', `Fichier ${name} enregistré.`);
       }
     } catch (e) {
@@ -908,6 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
   render1(); renderChips(); if (S.ok.q1) { $('q1').classList.add('done'); renderChips(true); }
   ['q4', 'q5', 'q6', 'q8'].forEach(q => { if (S.ok[q]) $(q).classList.add('done'); });
   render2(); fillTransitions(); refreshLocks(); restoreQcm.forEach(id => checkQcm(id)); score();
+  ready = true;
 });
 </script>
 </body>

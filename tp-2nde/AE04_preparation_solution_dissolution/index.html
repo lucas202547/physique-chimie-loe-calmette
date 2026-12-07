@@ -32,6 +32,8 @@
   header.head .title{font-size:1.15em}
   .id-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0 0;padding-bottom:0}
   .id-row .save-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #etat{font-weight:700;font-size:.9rem;color:var(--warn)}
+  @media print{#etat{display:none}}
   .id-row .save-note{font-size:.9em;color:var(--warn);font-style:italic}
   .id-row .btn-save{font:inherit;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
   .id-row label{display:flex;gap:8px;align-items:center;font-weight:600}
@@ -130,6 +132,7 @@
     <label>N° de poste, Groupe <input type="text" data-k="poste" class="num" style="width:80px" placeholder="ex. : 7A"></label>
     <div class="save-box"><button class="btn-save" type="button" id="saveBtn">💾 Enregistrer mon travail</button>
     <span class="save-note">📁 Voir consigne professeur pour le dossier d’enregistrement.</span></div>
+    <span id="etat" role="status"></span>
     <span id="saveMsg" aria-live="polite"></span>
   </div>
 
@@ -514,7 +517,16 @@
 
   /* ---------- Enregistrement ---------- */
   const msg = document.getElementById("saveMsg");
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré
+  let dirty = false;
+  const etat = document.getElementById("etat");
+  const markDirty = () => { dirty = true; etat.textContent = "⚠ Modifications non enregistrées"; msg.textContent = ""; };
+  const setClean = () => { dirty = false; etat.textContent = ""; };
+  document.addEventListener("input", e => { if (e.target.closest && e.target.closest("[data-k]")) markDirty(); });
+  document.addEventListener("change", e => { if (e.target.closest && e.target.closest("[data-k]")) markDirty(); });
+  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   function snapshot(){
+    const etatTxt = etat.textContent; etat.textContent = "";   // la copie enregistrée ne doit pas contenir l'alerte
     fields().forEach(f => {
       if (f.tagName === "TEXTAREA") f.textContent = f.value;
       else f.setAttribute("value", f.value);
@@ -531,6 +543,7 @@
     const savedRet = ret, savedFix = fixed; ret = null; fixed = false; drawG();
     const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
     ret = savedRet; fixed = savedFix; drawG();
+    etat.textContent = etatTxt;
     return html;
   }
   async function save(){
@@ -550,7 +563,7 @@
       try {
         const h = await window.showSaveFilePicker({ suggestedName: suggested, types:[{description:"Page HTML", accept:{"text/html":[".html"]}}] });
         const w = await h.createWritable(); await w.write(blob); await w.close();
-        msg.textContent = "✔ Enregistré : " + h.name; return;
+        setClean(); msg.textContent = "✔ Enregistré : " + h.name; return;
       } catch(e){ if (e && e.name === "AbortError") { msg.textContent = "Enregistrement annulé."; return; } }
     }
     // Navigateurs sans sélecteur de dossier (Firefox…) : simple confirmation, le nom de fichier reprend le n° de poste saisi dans la fiche
@@ -560,7 +573,7 @@
     let name = clean(prefix + postePart(poste)) + ".html";
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    msg.textContent = "✔ Téléchargé : " + name;
+    setClean(); msg.textContent = "✔ Téléchargé : " + name;
   }
   document.getElementById("saveBtn").addEventListener("click", save);
 })();

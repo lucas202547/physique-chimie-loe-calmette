@@ -74,7 +74,8 @@ input[type=range]{width:180px}
 .savebar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:230px}
 .savebar button{padding:5px 10px;font-size:14px}
 #saveState{font-size:12px;color:var(--muted)}
-@media print{nav,.savebar button,.tools,button,#saveState{display:none!important}.page{display:block!important}section{break-inside:avoid}}
+#etat{font-size:14px;font-weight:700;color:var(--bad)}
+@media print{nav,.savebar button,.tools,button,#saveState,#etat{display:none!important}.page{display:block!important}section{break-inside:avoid}}
 .num-act{box-sizing:border-box;width:2.3em;height:1.7em;vertical-align:middle;font:inherit;font-weight:700;color:var(--ink);text-align:center;background:transparent;border:2px dashed var(--muted);border-radius:7px;padding:0 .2em;margin:0 .2em;outline:none;}.num-act:focus{border-style:solid;border-color:var(--ink);}@media print{.num-act{border:none;}}
 </style>
 </head>
@@ -89,6 +90,7 @@ input[type=range]{width:180px}
     <button id="openFile" title="Recharger un fichier enregistré">📂 Ouvrir</button>
     <button id="resetAll" title="Effacer toutes les valeurs saisies">🗑 Tout effacer</button>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <span id="etat" role="status"></span>
     <span id="saveState"></span>
   </div>
 </header>
@@ -641,6 +643,13 @@ function setupSave(KEY, APP, collect, apply) {
   };
   const later = () => { clearTimeout(t); t = setTimeout(save, 400); };
   document.addEventListener('input', later); document.addEventListener('change', later);
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier
+  let dirty = false;
+  const etat = document.getElementById('etat');
+  const markDirty = e => { if (!ready || (e && e.target && e.target.id === 'fileIn')) return; dirty = true; etat.textContent = '⚠ Modifications non enregistrées'; };
+  const setClean = () => { dirty = false; etat.textContent = ''; };
+  document.addEventListener('input', markDirty); document.addEventListener('change', markDirty);
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (saved && saved.app === APP) { try { apply(saved); st.textContent = 'Travail précédent restauré.'; } catch (e) { console.error(e); } }
   ready = true;
@@ -656,6 +665,7 @@ function setupSave(KEY, APP, collect, apply) {
       try {
         const h = await window.showSaveFilePicker(Object.assign({ suggestedName: fname }, PICK));
         const w = await h.createWritable(); await w.write(text); await w.close();
+        setClean();
         st.textContent = '✓ Enregistré dans le fichier « ' + h.name + ' ».'; return;
       } catch (e) {
         if (e.name === 'AbortError') { st.textContent = 'Enregistrement annulé.'; return; }
@@ -664,13 +674,14 @@ function setupSave(KEY, APP, collect, apply) {
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = fname;
     document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
+    setClean();
     st.textContent = '✓ Fichier « ' + fname + ' » téléchargé. (Pour choisir le dossier : utiliser Chrome ou Edge, ou activer « Toujours demander où enregistrer les fichiers » dans les réglages du navigateur.)';
   };
   const loadFile = async f => {
     try {
       const d = JSON.parse(await f.text());
       if (d.app !== APP) throw new Error('ce fichier ne correspond pas à cette activité.');
-      apply(d); save(); st.textContent = '✓ Fichier « ' + f.name + ' » chargé.';
+      apply(d); save(); setClean(); st.textContent = '✓ Fichier « ' + f.name + ' » chargé.';
     } catch (e) { st.textContent = '⚠ Impossible d\'ouvrir le fichier : ' + e.message; }
   };
   const fi = document.getElementById('fileIn');
@@ -684,7 +695,7 @@ function setupSave(KEY, APP, collect, apply) {
   };
   document.getElementById('resetAll').onclick = () => {
     if (!confirm('Effacer toutes les valeurs saisies ? (pense à « Enregistrer » avant si tu veux les garder)')) return;
-    ready = false; try { localStorage.removeItem(KEY); } catch (e) {} location.reload();
+    ready = false; setClean(); try { localStorage.removeItem(KEY); } catch (e) {} location.reload();
   };
   return { save: later };
 }

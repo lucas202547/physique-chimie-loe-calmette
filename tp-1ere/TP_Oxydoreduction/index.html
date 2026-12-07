@@ -25,6 +25,7 @@
   .poste label{font-weight:600;white-space:nowrap}
   .poste input[type=text]{width:5.6em;text-align:center;font-size:1.05rem;padding:6px 8px;border:2px solid var(--line);border-radius:8px}
   .btns{display:flex;flex-wrap:wrap;gap:8px}
+  #etat{font-size:14px;font-weight:700;color:var(--err)}
   button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--accent);padding:7px 14px;font-weight:600}
   button:hover{background:var(--accent-soft)}
   button.primary{background:var(--accent);color:var(--accent-ink)}
@@ -140,6 +141,7 @@
       <button type="button" id="btnImport" title="Recharge un fichier enregistré lors d'une séance précédente">Importer mes réponses d'un jour précédent</button>
       <button type="button" class="danger" id="btnClear" title="Efface toutes les réponses saisies">Effacer mes réponses</button>
     </div>
+    <span id="etat" role="status"></span>
     <input type="file" id="fileInput" accept=".json,application/json" hidden>
   </div>
 </div>
@@ -606,6 +608,24 @@
     posteInput.value = posteInput.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 4);
   });
 
+  /* ---------- Avertissement avant de quitter ---------- */
+  /* Indicateur + avertissement du navigateur (rechargement, fermeture) tant que des réponses ne sont pas enregistrées. */
+  var dirty = false;
+  var etat = document.getElementById('etat');
+  function markDirty() {
+    dirty = true;
+    etat.textContent = '⚠ Modifications non enregistrées';
+    if (msgBox.querySelector('.m.ok')) msgBox.innerHTML = '';
+  }
+  function setClean() { dirty = false; etat.textContent = ''; }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches('[data-id],#poste,#numtp')) markDirty();
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+
   /* ---------- Date/heure Europe/Paris (ISO 8601) ---------- */
   function parisStamp(date) {
     var fmt = new Intl.DateTimeFormat('en-CA', {
@@ -689,6 +709,7 @@
         var w = await handle.createWritable();
         await w.write(text);
         await w.close();
+        setClean();
         showMsg('Réponses enregistrées dans « ' + handle.name + ' ».', 'ok');
         return;
       } catch (e) {
@@ -698,6 +719,7 @@
     }
     try {
       downloadFallback(text, name);
+      setClean();
       showMsg('Réponses enregistrées : le fichier « ' + name + ' » a été téléchargé (dossier Téléchargements).', 'ok');
     } catch (e) {
       showMsg('L’enregistrement a échoué. Prévenez votre professeur.', 'err', true);
@@ -741,6 +763,7 @@
         if (!ok) { showMsg('Import annulé : vos réponses actuelles sont conservées.', 'info'); return; }
       }
       applyAnswers(data.reponses);
+      setClean();
       showMsg('Réponses importées depuis « ' + file.name + ' ». Le numéro de TP et le numéro de poste n’ont pas été modifiés : vérifiez qu’ils sont corrects.', 'ok');
     };
     reader.readAsText(file);
@@ -752,6 +775,7 @@
     var ok = await askConfirm('Effacer toutes vos réponses ?', 'Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer');
     if (!ok) { showMsg('Effacement annulé : vos réponses sont conservées.', 'info'); return; }
     fields.forEach(function (el) { el.value = ''; });
+    setClean();
     showMsg('Toutes les réponses ont été effacées.', 'ok');
   });
 

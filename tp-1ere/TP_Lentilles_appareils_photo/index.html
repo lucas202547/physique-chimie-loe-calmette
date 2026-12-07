@@ -86,6 +86,7 @@ td.fix{font-weight:600}
 .bar{width:90px;height:8px;background:var(--line);border-radius:999px;overflow:hidden}
 .bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 .saved{font-size:.8rem;color:var(--ok)}
+#etat{font-size:.85rem;font-weight:700;color:var(--warn)}
 @media (max-width:640px){
   .devices{grid-template-columns:1fr}
   .ident{grid-template-columns:1fr}
@@ -330,6 +331,7 @@ td.fix{font-weight:600}
 </div>
 
 <div class="toolbar">
+  <span id="etat" role="status"></span>
   <span class="saved" id="saved"></span>
   <button class="primary" id="btnSave">💾 Enregistrer</button>
   <button id="btnImport">📂 Importer</button>
@@ -359,7 +361,12 @@ td.fix{font-weight:600}
   }
   function grow(el){ if(el.tagName==='TEXTAREA'){ el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; } }
 
-  fields.forEach(f=>f.addEventListener('input',()=>{ grow(f); save(false); }));
+  // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier
+  let dirty=false; const etat=document.getElementById('etat');
+  const markDirty=()=>{ dirty=true; etat.textContent='⚠ Modifications non enregistrées'; savedEl.textContent=''; };
+  const setClean=()=>{ dirty=false; etat.textContent=''; };
+  window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+  fields.forEach(f=>f.addEventListener('input',()=>{ grow(f); save(false); markDirty(); }));
   apply(load());
   window.addEventListener('resize',()=>fields.forEach(grow));
   window.addEventListener('beforeprint',()=>fields.forEach(grow));
@@ -388,12 +395,14 @@ td.fix{font-weight:600}
       try{
         const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Réponses du TP (JSON)',accept:{'application/json':['.json']}}]});
         const w=await handle.createWritable(); await w.write(json); await w.close();
+        setClean();
         savedEl.style.color=''; savedEl.textContent='✓ Enregistré à '+h()+' ('+handle.name+')';
       }catch(e){
         if(e.name!=='AbortError'){ savedEl.style.color='var(--warn)'; savedEl.textContent='⚠ Échec de l\'enregistrement'; }
       }
     } else {
       download(name, json, 'application/json');
+      setClean();
       savedEl.style.color=''; savedEl.textContent='✓ Fichier '+name+' téléchargé';
     }
   }
@@ -403,11 +412,11 @@ td.fix{font-weight:600}
   document.getElementById('fileIn').onchange=e=>{
     const file=e.target.files[0]; if(!file) return;
     const r=new FileReader();
-    r.onload=()=>{ try{ apply(JSON.parse(r.result)); save(); }catch(err){ alert('Fichier invalide.'); } };
+    r.onload=()=>{ try{ apply(JSON.parse(r.result)); save(); setClean(); }catch(err){ alert('Fichier invalide.'); } };
     r.readAsText(file); e.target.value='';
   };
   document.getElementById('btnReset').onclick=()=>{
-    if(confirm('Effacer toutes les réponses de ce TP ?')){ apply({}); try{localStorage.removeItem(KEY);}catch(e){} }
+    if(confirm('Effacer toutes les réponses de ce TP ?')){ apply({}); try{localStorage.removeItem(KEY);}catch(e){} setClean(); }
   };
 })();
 </script>

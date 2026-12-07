@@ -109,7 +109,8 @@ table.notes tr:hover td{background:var(--okbg)}
 .savebar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:230px}
 .savebar button{padding:5px 10px;font-size:14px}
 #saveState{font-size:12px;color:var(--muted)}
-@media print{#instrTip,nav,.savebar button,.tools,button,#saveState{display:none!important}.page{display:block!important}section{break-inside:avoid}}
+#etat{font-size:14px;font-weight:700;color:var(--bad)}
+@media print{#instrTip,nav,.savebar button,.tools,button,#saveState,#etat{display:none!important}.page{display:block!important}section{break-inside:avoid}}
 header .savebar{margin-top:10px}
 .savebar input.court{width:5em;text-align:center}#saveState.warn{font-size:14px;font-weight:600;color:var(--bad)}
 #bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg);color:var(--bad);border-bottom:2px solid var(--bad);border-left:8px solid var(--bad);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
@@ -129,6 +130,7 @@ header .savebar{margin-top:10px}
     <button id="openFile" title="Recharger un fichier produit par « Enregistrer »">📂 Importer mes réponses d'un jour précédent</button>
     <button id="resetAll" title="Effacer toutes vos réponses">🗑 Effacer mes réponses</button>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <span id="etat" role="status"></span>
     <span id="saveState"></span>
   </div>
   <nav>
@@ -760,6 +762,13 @@ function parisNow() {
   return { iso: `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off < 0 ? '-' : '+'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`, jour: `${p.year}-${p.month}-${p.day}`, hm: p.hour + p.minute };
 }
 
+// Avertissement avant de quitter : indicateur + avertissement du navigateur tant que des réponses ne sont pas enregistrées
+let dirty = false;
+const markDirty = () => { dirty = true; document.getElementById('etat').textContent = '⚠ Modifications non enregistrées'; document.getElementById('saveState').textContent = ''; };
+const setClean = () => { dirty = false; document.getElementById('etat').textContent = ''; };
+document.addEventListener('input', e => { const t = e.target; if (t && t.matches && t.matches('input,textarea,select') && (t.id === 'poste' || t.id === 'num-tp' || fieldList().some(f => f.el === t))) markDirty(); });
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
 function setupSave() {
   const st = document.getElementById('saveState');
   const poste = document.getElementById('poste'), numTp = document.getElementById('num-tp');
@@ -785,6 +794,7 @@ function setupSave() {
       try {
         const h = await window.showSaveFilePicker(Object.assign({ suggestedName: fname }, PICK));
         const w = await h.createWritable(); await w.write(text); await w.close();
+        setClean();
         say('✓ Enregistré dans le fichier « ' + h.name + ' ».'); return;
       } catch (e) {
         if (e.name === 'AbortError') { say('Enregistrement annulé.'); return; }
@@ -793,6 +803,7 @@ function setupSave() {
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = fname;
     document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
+    setClean();
     say('✓ Fichier « ' + fname + ' » téléchargé (dossier de téléchargements du navigateur).');
   };
 
@@ -804,6 +815,7 @@ function setupSave() {
     if (hasAnswers() && !(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?', 'Importer'))) { say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
     const map = new Map(d.reponses.map(r => [r.id, r.reponse]));
     fieldList().forEach(x => writeField(x.el, map.get(x.id)));
+    setClean();
     say('✓ Réponses du fichier « ' + f.name + ' » importées.');
   };
   const fi = document.getElementById('fileIn');
@@ -819,6 +831,7 @@ function setupSave() {
   document.getElementById('resetAll').onclick = async () => {
     if (!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer'))) return;
     fieldList().forEach(f => writeField(f.el, ''));
+    setClean();
     say('Réponses effacées.');
   };
 }
