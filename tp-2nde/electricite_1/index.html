@@ -669,7 +669,7 @@ document.getElementById('docSvg').innerHTML=
   Lw(20,40,60,40)+Lw(124,40,160,40)+schemaSym('res',60,40,124,40,[92,26,'R'])+Lw(40,40,40,100)+Lw(144,40,144,100)+Lw(40,100,60,100)+Lw(124,100,144,100)
   +schemaSym('volt',60,100,124,100)+`<circle cx="70" cy="100" r="3.5" fill="#1d2430"/><circle cx="114" cy="100" r="3.5" fill="#c0392b"/><text class="lbl small" x="64" y="124">COM</text><text class="lbl small" x="112" y="124" style="fill:#c0392b">V</text><text class="lbl small" x="92" y="144" text-anchor="middle">en dérivation</text>`
   // ampèremètre en série
-  +Lw(200,60,225,60)+schemaSym('amp',225,60,289,60)+Lw(289,60,300,60)+schemaSym('res',300,60,340,60)+`<circle cx="235" cy="60" r="3.5" fill="#c0392b"/><circle cx="279" cy="60" r="3.5" fill="#1d2430"/><text class="lbl small" x="233" y="84" style="fill:#c0392b">A</text><text class="lbl small" x="270" y="84">COM</text><text class="lbl small" x="212" y="52">I →</text><text class="lbl small" x="270" y="144" text-anchor="middle">en série</text>`;
+  +Lw(190,60,225,60)+schemaSym('amp',225,60,289,60)+Lw(289,60,300,60)+schemaSym('res',300,60,340,60)+arrowOn(207,60,0)+`<circle cx="235" cy="60" r="3.5" fill="#c0392b"/><circle cx="279" cy="60" r="3.5" fill="#1d2430"/><text class="lbl small" x="233" y="84" style="fill:#c0392b">A</text><text class="lbl small" x="270" y="84">COM</text><text class="lbl small" x="207" y="50" text-anchor="middle">I</text><text class="lbl small" x="270" y="144" text-anchor="middle">en série</text>`;
 
 buildPalette();render();setupSave();
 
