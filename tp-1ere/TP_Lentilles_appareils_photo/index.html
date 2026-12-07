@@ -8,11 +8,11 @@
 :root{
   --bg:#f4f6f9; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#d9dee7;
   --accent:#1f5fae; --accent-soft:#e7effa; --warn:#b4531a; --warn-soft:#fdf1e8;
-  --field:#fbfcfe; --ok:#2e7d4f;
+  --field:#fbfcfe; --ok:#2e7d4f; --bad:#b91c1c; --badbg:#fee2e2;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#14171d; --card:#1d222b; --ink:#e6e9ef; --muted:#9aa3b2; --line:#323a47;
-    --accent:#7fb0ec; --accent-soft:#22324a; --warn:#f0a36b; --warn-soft:#3a2a1e; --field:#171b22; --ok:#6fcf97;}
+    --accent:#7fb0ec; --accent-soft:#22324a; --warn:#f0a36b; --warn-soft:#3a2a1e; --field:#171b22; --ok:#6fcf97; --bad:#f87171; --badbg:#3a1414;}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -24,7 +24,9 @@ header.top{background:var(--card);border:1px solid var(--line);border-radius:12p
 h1{margin:.3em 0 .1em;font-size:1.6rem}
 .sub{color:var(--muted);margin:0}
 .obj{margin:.6em 0 0;padding:.5em .8em;background:var(--accent-soft);border-radius:8px;font-size:.95rem}
-.ident{display:grid;grid-template-columns:1fr 140px;gap:12px;margin-top:14px}
+.ident{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px}
+.ident .poste-box{width:140px}
+.ident .hint{color:var(--muted);font-size:.85rem}
 .ident label{font-size:.85rem;font-weight:600;color:var(--muted);display:block;margin-bottom:3px}
 input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 input[type=text]:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
@@ -86,10 +88,16 @@ td.fix{font-weight:600}
 .bar{width:90px;height:8px;background:var(--line);border-radius:999px;overflow:hidden}
 .bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 .saved{font-size:.8rem;color:var(--ok)}
-#etat{font-size:.85rem;font-weight:700;color:var(--warn)}
+#etat{font-size:.85rem;font-weight:700;color:var(--bad)}
+.saved.warn{color:var(--bad);font-weight:600}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg);color:var(--bad);border-bottom:2px solid var(--bad);border-left:8px solid var(--bad);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
+#bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+#poste.manquant{border:3px solid var(--bad);background:var(--badbg)}
+.dlg button{font:inherit;font-size:.95rem;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.dlg button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (max-width:640px){
   .devices{grid-template-columns:1fr}
-  .ident{grid-template-columns:1fr}
   .ans,.sq,.paper,.scale,.lab,.tbl-wrap,.doc,.formula{margin-left:0}
   h1{font-size:1.3rem}
 }
@@ -107,16 +115,16 @@ td.fix{font-weight:600}
 </style>
 </head>
 <body>
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
 <div class="wrap" id="app">
 
 <header class="top">
-  <div class="tags"><span>Ondes et signaux</span><span class="tp">TP <input type="text" id="tpnum" data-k="tpnum" aria-label="Numéro du TP" placeholder="n°"></span></div>
+  <div class="tags"><span>Ondes et signaux</span><span class="tp">TP <input type="text" id="num-tp" maxlength="2" inputmode="numeric" autocomplete="off" aria-label="Numéro de TP" placeholder="n°"></span></div>
   <h1>Lentilles d'appareils photographiques</h1>
   <p class="sub">La lumière : images et couleurs</p>
   <p class="obj"><b>Compétence :</b> réaliser une mise au point en modifiant soit la distance focale de la lentille convergente, soit la géométrie du montage optique.</p>
   <div class="ident">
-    <div><label for="noms">Noms</label><input type="text" id="noms" data-k="noms" placeholder="Nom(s) et prénom(s)"></div>
-    <div><label for="poste">Poste</label><input type="text" id="poste" data-k="poste" placeholder="n°"></div>
+    <div class="poste-box"><label for="poste">Numéro de poste</label><input type="text" id="poste" maxlength="4" autocomplete="off" placeholder="n°"></div>
   </div>
 </header>
 
@@ -332,91 +340,162 @@ td.fix{font-weight:600}
 
 <div class="toolbar">
   <span id="etat" role="status"></span>
-  <span class="saved" id="saved"></span>
+  <span class="saved" id="saved" role="status"></span>
   <button class="primary" id="btnSave">💾 Enregistrer</button>
-  <button id="btnImport">📂 Importer</button>
-  <button id="btnReset">🗑️ Effacer</button>
-  <input type="file" id="fileIn" accept=".json" hidden>
+  <button id="btnImport">📂 Importer mes réponses d'un jour précédent</button>
+  <button id="btnReset">🗑️ Effacer mes réponses</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </div>
 
 <script>
 (function(){
-  const KEY = 'tp06-mise-au-point-v2';
-  const fields = Array.from(document.querySelectorAll('[data-k]'));
-  const savedEl = document.getElementById('saved');
-  let timer;
-
-  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
-  function collect(){ const d={}; fields.forEach(f=>{ d[f.dataset.k]=f.value; }); return d; }
-  function apply(d){ fields.forEach(f=>{ f.value = d[f.dataset.k] || ''; }); fields.forEach(grow); }
-  function save(manual){
-    let ok=true;
-    try{ localStorage.setItem(KEY, JSON.stringify(collect())); }catch(e){ ok=false; }
-    if(manual){
-      const h=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-      if(ok){ savedEl.style.color=''; savedEl.textContent='✓ Enregistré à '+h; }
-      else { savedEl.style.color='var(--warn)'; savedEl.textContent='⚠ Échec : utilisez Exporter'; }
-      return;
-    }
-  }
-  function grow(el){ if(el.tagName==='TEXTAREA'){ el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; } }
+  // Pas de sauvegarde automatique ni de localStorage : les réponses ne sont conservées que par « Enregistrer ».
+  const TP_ID = 'tp-1spe-lentilles_appareils_photo', TP_VERSION = 1;
+  // [identifiant de question (stable), intitulé enregistré dans le fichier]
+  const FIELDS = [
+  ["I1a", "Partie I, question 1.a – Sur un banc d'optique, placer une lentille convergente de distance…"],
+  ["I1b", "Partie I, question 1.b – Vérifier votre mesure par le calcul à l'aide de la relation de…"],
+  ["I2", "Partie I, question 2 – Placer maintenant l'objet à 40 cm de la lentille (xA = −40 cm).…"],
+  ["I3", "Partie I, question 3 – Mesurer la taille yB de l'objet (la flèche), puis relever la taille…"],
+  ["I4", "Partie I, question 4 – Retrouver le résultat des questions 2 et 3 à l'aide de la relation du…"],
+  ["I5a", "Partie I, question 5.a – Placer maintenant l'objet à 30 cm de la lentille (xA = −30 cm).…"],
+  ["I5b_h1", "Partie I, question 5.b – échelle horizontale (cm sur le schéma)"],
+  ["I5b_h2", "Partie I, question 5.b – échelle horizontale (cm réels)"],
+  ["I5b_v1", "Partie I, question 5.b – échelle verticale (cm sur le schéma)"],
+  ["I5b_v2", "Partie I, question 5.b – échelle verticale (cm réels)"],
+  ["I5b", "Partie I, question 5.b – Vérifier le résultat de cette mesure par une construction de l'image…"],
+  ["t1m", "Partie I, question 6 – tableau, ligne question 1 – xA′ mesurée (cm)"],
+  ["t1c", "Partie I, question 6 – tableau, ligne question 1 – xA′ calculée (cm)"],
+  ["t1e", "Partie I, question 6 – tableau, ligne question 1 – écart relatif (%)"],
+  ["t1g", "Partie I, question 6 – tableau, ligne question 1 – γ"],
+  ["t2m", "Partie I, question 6 – tableau, ligne question 2 – xA′ mesurée (cm)"],
+  ["t2c", "Partie I, question 6 – tableau, ligne question 2 – xA′ calculée (cm)"],
+  ["t2e", "Partie I, question 6 – tableau, ligne question 2 – écart relatif (%)"],
+  ["t2g", "Partie I, question 6 – tableau, ligne question 2 – γ"],
+  ["t5m", "Partie I, question 6 – tableau, ligne question 5 – xA′ mesurée (cm)"],
+  ["t5c", "Partie I, question 6 – tableau, ligne question 5 – xA′ calculée (cm)"],
+  ["t5e", "Partie I, question 6 – tableau, ligne question 5 – écart relatif (%)"],
+  ["t5g", "Partie I, question 6 – tableau, ligne question 5 – γ"],
+  ["I6", "Partie I, question 6 – Reporter les résultats des questions 1, 2 et 5 dans le tableau…"],
+  ["I7", "Partie I, question 7 – Cas limite : que devient xA′ lorsque l'objet est très éloigné de la…"],
+  ["I8", "Partie I, question 8 – À l'aide du tableau, déduire la distance que l'on fait varier pour…"],
+  ["II1", "Partie II, question 1 – Sur le banc, placer la lentille L1 de distance focale f ′1 = 10 cm…"],
+  ["II2", "Partie II, question 2 – Placer maintenant l'objet à 15 cm de la lentille (xA = −15 cm) en…"],
+  ["II3", "Partie II, question 3 – Retirer l'anneau de maintien de la lentille L1. Retirer ensuite…"],
+  ["II4", "Partie II, question 4 – Le doublet modélise ici la lentille liquide du smartphone dont on…"],
+  ["II5", "Partie II, question 5 – La vergence V d'une lentille (en dioptries, δ) de distance focale f ′…"],
+  ["II6", "Partie II, question 6 – Conclure : dans le cas de l'appareil photo d'un smartphone, quelle…"],
+  ["II7a", "Partie II, question 7.a – Quel phénomène physique permet de modifier la forme de la lentille…"],
+  ["II7b", "Partie II, question 7.b – Quelle caractéristique géométrique de la lentille est alors modifiée…"],
+  ["II7c", "Partie II, question 7.c – Sur le schéma du document, comparer le trajet des rayons lumineux…"],
+  ["II7d", "Partie II, question 7.d – Expliquer en quelques lignes pourquoi la lentille liquide permet de…"],
+  ["S_cl_fixe", "Partie III, synthèse – appareil classique – ce qui reste fixe"],
+  ["S_cl_var", "Partie III, synthèse – appareil classique – ce qui varie pour faire la mise au point"],
+  ["S_sm_fixe", "Partie III, synthèse – appareil de smartphone – ce qui reste fixe"],
+  ["S_sm_var", "Partie III, synthèse – appareil de smartphone – ce qui varie pour faire la mise au point"],
+  ["S_concl", "Partie III, conclusion – réponse à la problématique"]
+  ];
+  const fields = FIELDS.map(([id,intitule])=>({id,intitule,el:document.querySelector('[data-k="'+id+'"]')}));
+  const poste = document.getElementById('poste'), numTp = document.getElementById('num-tp');
+  const savedEl = document.getElementById('saved'), etat = document.getElementById('etat');
+  const say = (txt, warn)=>{ savedEl.className = 'saved'+(warn?' warn':''); savedEl.textContent = txt; };
+  const hasAnswers = ()=>fields.some(f=>f.el.value!=='');
+  const grow = el=>{ if(el.tagName==='TEXTAREA'){ el.style.height='auto'; el.style.height=(el.scrollHeight+2)+'px'; } };
+  const growAll = ()=>fields.forEach(f=>grow(f.el));
 
   // Avertissement avant de quitter : indicateur + avertissement du navigateur tant que le travail n'est pas enregistré dans un fichier
-  let dirty=false; const etat=document.getElementById('etat');
-  const markDirty=()=>{ dirty=true; etat.textContent='⚠ Modifications non enregistrées'; savedEl.textContent=''; };
-  const setClean=()=>{ dirty=false; etat.textContent=''; };
+  let dirty = false;
+  const markDirty = ()=>{ dirty=true; etat.textContent='⚠ Modifications non enregistrées'; savedEl.textContent=''; };
+  const setClean = ()=>{ dirty=false; etat.textContent=''; };
   window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
-  fields.forEach(f=>f.addEventListener('input',()=>{ grow(f); save(false); markDirty(); }));
-  apply(load());
-  window.addEventListener('resize',()=>fields.forEach(grow));
-  window.addEventListener('beforeprint',()=>fields.forEach(grow));
+  fields.forEach(f=>f.el.addEventListener('input',()=>{ grow(f.el); markDirty(); }));
+  [poste,numTp].forEach(el=>el.addEventListener('input',markDirty));
+  window.addEventListener('resize',growAll);
+  window.addEventListener('beforeprint',growAll);
 
-  function fname(ext){
-    const clean=s=>s.trim().replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,40);
-    const tp=clean(document.getElementById('tpnum').value||'');
-    const n=clean(document.getElementById('noms').value||'')||'eleve';
-    const poste=clean(document.getElementById('poste').value||'');
-    const d=new Date(), z=x=>String(x).padStart(2,'0');
-    const stamp=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'h'+z(d.getMinutes());
-    return 'TP'+(tp?tp:'')+(poste?'_Poste'+poste:'')+'_'+n+'_'+stamp+'.'+ext;
+  // Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules
+  const bandeau = document.getElementById('bandeau');
+  const cacher = ()=>{ bandeau.classList.remove('on'); poste.classList.remove('manquant'); };
+  document.getElementById('bandeauFermer').onclick = cacher;
+  poste.addEventListener('input',()=>{ poste.value = poste.value.toUpperCase().replace(/[^0-9A-Z]/g,'').match(/^(\d+[A-Z]?)?/)[0].slice(0,4); if(poste.value) cacher(); });
+
+  function askConfirm(msg, okLabel){
+    return new Promise(res=>{
+      const o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+      o.innerHTML = '<div class="dlg" role="alertdialog" aria-modal="true" style="background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:420px;font-size:15px;line-height:1.45"><p style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-r="0">Annuler</button><button type="button" data-r="1" class="primary"></button></div></div>';
+      o.querySelector('p').textContent = msg; o.querySelector('[data-r="1"]').textContent = okLabel;
+      const end = v=>{ document.removeEventListener('keydown',onKey,true); o.remove(); res(v); };
+      const onKey = e=>{ if(e.key==='Escape'){ e.preventDefault(); end(false); } };
+      o.addEventListener('click',e=>{ const b=e.target.closest('button[data-r]'); if(b) end(b.dataset.r==='1'); });
+      document.addEventListener('keydown',onKey,true);
+      document.body.appendChild(o); o.querySelector('[data-r="0"]').focus();
+    });
   }
-  function download(name, text, type){
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([text],{type}));
-    a.download=name; document.body.appendChild(a); a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000);
+
+  // Date et heure d'Europe/Paris, au format ISO 8601 avec décalage horaire
+  function parisNow(){
+    const now = new Date();
+    const f = new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    const p = Object.fromEntries(f.formatToParts(now).map(x=>[x.type,x.value]));
+    const asUTC = Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+    const off = Math.round((asUTC-Math.floor(now.getTime()/1000)*1000)/60000);
+    const a = Math.abs(off), pad = n=>String(n).padStart(2,'0');
+    return { iso:`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`, jour:`${p.year}-${p.month}-${p.day}`, hm:p.hour+p.minute };
   }
+
+  const PICK = { id:'tp-physique', startIn:'documents', types:[{description:'Réponses du TP (JSON)',accept:{'application/json':['.json']}}] };
 
   async function saveFile(){
-    save(false);
-    const json=JSON.stringify(collect(),null,2), name=fname('json');
-    const h=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    const pn = poste.value.trim();
+    if(!pn){ say(''); bandeau.classList.add('on'); poste.classList.add('manquant'); poste.focus({preventScroll:true}); return; }
+    cacher();
+    const t = parisNow(), tp = numTp.value.trim();
+    const data = { identifiant_tp:TP_ID, version:TP_VERSION, numero_tp:tp, numero_poste:pn, date_heure:t.iso,
+      reponses: fields.map(f=>({id:f.id,intitule:f.intitule,reponse:f.el.value})) };
+    const tpSeg = tp.replace(/[^A-Za-z0-9-]+/g,'');
+    const fname = `${tpSeg?'TP_'+tpSeg+'_':''}poste${pn}_${t.jour}_${t.hm}.json`;
+    const text = JSON.stringify(data,null,2);
     if(window.showSaveFilePicker){
       try{
-        const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Réponses du TP (JSON)',accept:{'application/json':['.json']}}]});
-        const w=await handle.createWritable(); await w.write(json); await w.close();
-        setClean();
-        savedEl.style.color=''; savedEl.textContent='✓ Enregistré à '+h()+' ('+handle.name+')';
+        const h = await window.showSaveFilePicker(Object.assign({suggestedName:fname},PICK));
+        const w = await h.createWritable(); await w.write(text); await w.close();
+        setClean(); say('✓ Enregistré dans le fichier « '+h.name+' ».'); return;
       }catch(e){
-        if(e.name!=='AbortError'){ savedEl.style.color='var(--warn)'; savedEl.textContent='⚠ Échec de l\'enregistrement'; }
+        if(e.name==='AbortError'){ say('Enregistrement annulé.'); return; }
+        console.warn(e); // sinon : téléchargement classique ci-dessous
       }
-    } else {
-      download(name, json, 'application/json');
-      setClean();
-      savedEl.style.color=''; savedEl.textContent='✓ Fichier '+name+' téléchargé';
     }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download = fname;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },2000);
+    setClean(); say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
   }
-  document.getElementById('btnSave').onclick=saveFile;
+  document.getElementById('btnSave').onclick = saveFile;
   document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveFile(); } });
-  document.getElementById('btnImport').onclick=()=>document.getElementById('fileIn').click();
-  document.getElementById('fileIn').onchange=e=>{
-    const file=e.target.files[0]; if(!file) return;
-    const r=new FileReader();
-    r.onload=()=>{ try{ apply(JSON.parse(r.result)); save(); setClean(); }catch(err){ alert('Fichier invalide.'); } };
-    r.readAsText(file); e.target.value='';
+
+  async function loadFile(f){
+    let d; try{ d = JSON.parse(await f.text()); }catch(e){ d = null; }
+    if(!d || typeof d!=='object' || !Array.isArray(d.reponses)){ say('Ce fichier n’est pas un fichier de réponses de ce TP : import refusé.',true); return; }
+    if(d.identifiant_tp!==TP_ID){ say('Ce fichier a été enregistré dans un autre TP : import refusé.',true); return; }
+    if(d.version!==TP_VERSION){ say('Ce fichier a été enregistré avec une autre version de ce TP : import refusé.',true); return; }
+    if(hasAnswers() && !(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?','Importer'))){ say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
+    const map = new Map(d.reponses.map(r=>[r.id,r.reponse]));
+    fields.forEach(x=>{ const v=map.get(x.id); x.el.value = v==null ? '' : String(v); });
+    growAll(); setClean(); say('✓ Réponses du fichier « '+f.name+' » importées.');
+  }
+  const fi = document.getElementById('fileIn');
+  fi.onchange = ()=>{ if(fi.files[0]) loadFile(fi.files[0]); fi.value=''; };
+  document.getElementById('btnImport').onclick = async ()=>{
+    if(window.showOpenFilePicker){
+      try{ const [h] = await window.showOpenFilePicker(PICK); return loadFile(await h.getFile()); }
+      catch(e){ if(e.name==='AbortError') return; console.warn(e); }
+    }
+    fi.click();
   };
-  document.getElementById('btnReset').onclick=()=>{
-    if(confirm('Effacer toutes les réponses de ce TP ?')){ apply({}); try{localStorage.removeItem(KEY);}catch(e){} setClean(); }
+
+  document.getElementById('btnReset').onclick = async ()=>{
+    if(!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer'))) return;
+    fields.forEach(f=>{ f.el.value=''; }); growAll(); setClean(); say('Réponses effacées.');
   };
 })();
 </script>
