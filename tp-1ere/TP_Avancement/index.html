@@ -25,6 +25,7 @@ textarea{font:inherit;font-size:14px;width:100%;padding:6px;border:1.5px solid v
 .savebar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 18px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px;position:sticky;top:0;z-index:50}
 .savebar input.court{width:5em;text-align:center}
 #saveState{font-size:13px;color:var(--muted)}#saveState.warn{font-size:14px;font-weight:700;color:var(--red)}
+#etat{font-size:14px;font-weight:700;color:var(--red)}
 #bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:#fbe3e0;color:#7d1d14;border-bottom:2px solid var(--red);border-left:8px solid var(--red);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
 #bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
@@ -90,6 +91,7 @@ sub,sup{line-height:0}
   <button class="btn" id="openFile" title="Recharger un fichier produit par « Enregistrer »">📂 Importer mes réponses d'un jour précédent</button>
   <button class="btn danger" id="resetAll" title="Effacer toutes vos réponses">🗑 Effacer mes réponses</button>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  <span id="etat" role="status"></span>
   <span id="saveState"></span>
 </div>
 
@@ -282,7 +284,7 @@ document.getElementById('plot1').onclick=()=>{
   if(!ok){msg.textContent='Complète d\'abord les lignes « initial » et « final » du tableau de l\'expérience n°1 et la valeur de x_max (nombres seulement).';fig.innerHTML=FIGHINT1;return;}
   if(!(xmax>0)){msg.textContent='x_max doit être strictement positif pour tracer le graphique.';fig.innerHTML=FIGHINT1;return;}
   msg.textContent='';drawChart(fig,{title:'Expérience n°1 : évolution des quantités de matière',xmax,series:ser});
-  plot1Runs.push({numero:plot1Runs.length+1,x_max:xmax,quantites_umol:ser.map(o=>({espece:o.label,initial:o.v0,final:o.v1}))});updatePlot1();
+  plot1Runs.push({numero:plot1Runs.length+1,x_max:xmax,quantites_umol:ser.map(o=>({espece:o.label,initial:o.v0,final:o.v1}))});updatePlot1();markDirty();
 };
 
 /* ============ script Python (affichage + simulation) ============ */
@@ -377,7 +379,7 @@ function runPython(){
   const ser=[0,1,3,2].map(k=>{const s=SP[k],a=by[s.k];return {label:s.label,color:s.color,mk:s.mk,v0:a[0],v1:a[1]};});
   drawChart(fig,{title:'Évolution de la réaction de réduction du diiode',xmax,series:ser});
   pyRuns.push({numero:pyRuns.length+1,quantite_diiode_umol:inp.no_I2,quantite_thiosulfate_umol:inp.no_S2O32,coefficients:{cs_I2:cs.cs_I2,cs_S2O32:cs.cs_S2O32,cs_I:cs.cs_I,cs_S4O62:cs.cs_S4O62},x_max:xmax});
-  updateRuns();
+  updateRuns();markDirty();
 }
 document.getElementById('runPy').onclick=runPython;
 
@@ -420,6 +422,12 @@ function parisNow(){const now=new Date();
   const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
   const off=Math.round((asUTC-Math.floor(now.getTime()/1000)*1000)/60000);const a=Math.abs(off),pad=n=>String(n).padStart(2,'0');
   return {iso:`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off<0?'-':'+'}${pad(Math.floor(a/60))}:${pad(a%60)}`,jour:`${p.year}-${p.month}-${p.day}`,hm:p.hour+p.minute};}
+/* ---- avertissement avant rechargement / fermeture si des modifications ne sont pas enregistrées ---- */
+let dirty=false;
+function markDirty(){dirty=true;document.getElementById('etat').textContent='⚠ Modifications non enregistrées';document.getElementById('saveState').textContent='';}
+function setClean(){dirty=false;document.getElementById('etat').textContent='';}
+document.addEventListener('input',e=>{if(e.target&&e.target.matches&&e.target.matches('[data-k],#poste,#num-tp'))markDirty();});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 function setupSave(){
   const stEl=document.getElementById('saveState'),poste=document.getElementById('poste'),numTp=document.getElementById('num-tp'),bandeau=document.getElementById('bandeau');
   const say=(html,warn)=>{stEl.className=warn?'warn':'';stEl.textContent=html;};
@@ -440,12 +448,12 @@ function setupSave(){
     const text=JSON.stringify(data,null,2);
     if(window.showSaveFilePicker){
       try{const h=await window.showSaveFilePicker(Object.assign({suggestedName:fname},PICK));
-        const w=await h.createWritable();await w.write(text);await w.close();say('✓ Enregistré dans le fichier « '+h.name+' ».');return;}
+        const w=await h.createWritable();await w.write(text);await w.close();setClean();say('✓ Enregistré dans le fichier « '+h.name+' ».');return;}
       catch(e){if(e.name==='AbortError'){say('Enregistrement annulé.');return;}console.warn(e);}
     }
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=fname;
     document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},2000);
-    say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
+    setClean();say('✓ Fichier « '+fname+' » téléchargé (dossier de téléchargements du navigateur).');
   };
   const loadFile=async f=>{
     let d;try{d=JSON.parse(await f.text());}catch(e){d=null;}
@@ -458,7 +466,7 @@ function setupSave(){
     clearViews();
     if(Array.isArray(d.executions_python)){pyRuns=d.executions_python.filter(r=>r&&typeof r==='object');updateRuns();}
     if(Array.isArray(d.traces_graphique_exp1)){plot1Runs=d.traces_graphique_exp1.filter(r=>r&&typeof r==='object');updatePlot1();}
-    say('✓ Réponses du fichier « '+f.name+' » importées.');
+    setClean();say('✓ Réponses du fichier « '+f.name+' » importées.');
   };
   const fi=document.getElementById('fileIn');
   fi.onchange=()=>{if(fi.files[0])loadFile(fi.files[0]);fi.value='';};
@@ -468,7 +476,7 @@ function setupSave(){
     fi.click();};
   document.getElementById('resetAll').onclick=async()=>{
     if(!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.','Effacer')))return;
-    fieldList().forEach(f=>{if(f.el)f.el.value='';});clearViews();say('Réponses effacées.');};
+    fieldList().forEach(f=>{if(f.el)f.el.value='';});clearViews();setClean();say('Réponses effacées.');};
 }
 setupSave();
 
