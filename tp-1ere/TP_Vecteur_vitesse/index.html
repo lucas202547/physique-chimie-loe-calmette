@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le vecteur vitesse</title>
+<style>
+:root{--bleu:#1d4e89;--bleu-clair:#e8f0fa;--rouge:#b42318;--rouge-clair:#fdecea;--vert:#1a7f37;--bord:#c9d3e0;--texte:#1b2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texte);background:#f4f6fa;line-height:1.5;font-size:16px}
+header.titre{background:var(--bleu);color:#fff;padding:14px 20px}
+header.titre h1{margin:0;font-size:1.35rem}
+header.titre p{margin:2px 0 0;opacity:.9;font-size:.95rem}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.carte{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.carte h2{margin:0 0 8px;font-size:1.15rem;color:var(--bleu)}
+.identif{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.identif label{display:flex;flex-direction:column;font-weight:600;font-size:.95rem}
+.identif input{margin-top:4px;padding:8px 10px;font-size:1rem;border:1px solid #8a97a8;border-radius:6px;width:11rem}
+input.invalide{border:2px solid var(--rouge);background:var(--rouge-clair)}
+.barre{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--bleu);background:#fff;color:var(--bleu);padding:8px 14px;font-weight:600}
+button:hover{background:var(--bleu-clair)}
+button.plein{background:var(--bleu);color:#fff}
+button.plein:hover{background:#163c6b}
+button.danger{border-color:var(--rouge);color:var(--rouge)}
+button.danger:hover{background:var(--rouge-clair)}
+button.petit{padding:4px 10px;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f5a524;outline-offset:1px}
+#statut{margin-top:10px;padding:8px 12px;border-radius:6px;display:none;font-size:.95rem}
+#statut.ok{display:block;background:#e6f4ea;border-left:5px solid var(--vert)}
+#statut.err{display:block;background:var(--rouge-clair);border-left:5px solid var(--rouge)}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:1000;display:none;background:var(--rouge-clair);border-left:8px solid var(--rouge);color:#5c0f08;padding:12px 48px 12px 16px;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#bandeau.visible{display:flex;gap:10px;align-items:flex-start}
+#bandeau .icone{font-size:22px;line-height:1.2}
+#bandeau button{position:absolute;right:10px;top:8px;border:none;background:transparent;font-size:22px;color:#5c0f08;padding:2px 8px;line-height:1}
+.question{margin:14px 0}
+.question .num{font-weight:700;color:var(--bleu)}
+textarea{width:100%;min-height:80px;padding:8px 10px;font:inherit;border:1px solid #8a97a8;border-radius:6px;resize:vertical}
+input[type=text].libre{padding:8px 10px;font:inherit;border:1px solid #8a97a8;border-radius:6px;width:100%;max-width:26rem}
+fieldset{border:none;padding:0;margin:6px 0}
+fieldset label{margin-right:18px;white-space:nowrap}
+.enonce{background:var(--bleu-clair);border-left:4px solid var(--bleu);padding:8px 12px;border-radius:4px;margin:8px 0}
+.consigne{font-size:.93rem;color:#44546a}
+.zone{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+canvas{border:1px solid #8a97a8;border-radius:4px;background:#fff;max-width:100%;height:auto;touch-action:none}
+.cadre{max-width:300px}
+.ctrl{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.ctrl .img{min-width:6.5rem;text-align:center;font-weight:600}
+table.dist{border-collapse:collapse;font-size:.88rem;margin-top:6px}
+table.dist th,table.dist td{border:1px solid var(--bord);padding:2px 8px;text-align:right}
+table.dist th{background:var(--bleu-clair)}
+.motifs{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em}
+.trous input{width:11rem;max-width:100%;padding:4px 8px;font:inherit;border:1px solid #8a97a8;border-radius:6px;margin:0 4px}
+#voile{position:fixed;inset:0;background:rgba(20,30,45,.5);display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
+#voile.visible{display:flex}
+#boite{background:#fff;border-radius:10px;padding:20px 22px;max-width:440px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#boite p{margin:0 0 16px;font-size:1.05rem}
+#boite .barre{justify-content:flex-end;margin:0}
+.outils{display:flex;flex-direction:column;gap:4px;min-width:250px;flex:1}
+.outils label{cursor:pointer}
+.mesure{min-height:2.6em;font-weight:600;color:var(--bleu);margin:6px 0}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.onglets button[aria-pressed=true]{background:var(--bleu);color:#fff}
+.rep3{display:grid;grid-template-columns:7.5rem 1fr;gap:6px 10px;align-items:start;margin:6px 0 14px}
+.rep3 textarea{min-height:48px}
+.rep3 label{font-weight:600;padding-top:6px}
+.etat{font-size:.95rem;font-weight:700;color:var(--rouge);align-self:center}
+</style>
+</head>
+<body>
+
+<div id="bandeau" role="alert" aria-live="assertive">
+  <span class="icone" aria-hidden="true">⚠</span>
+  <span><strong>Numéro de poste manquant.</strong> Renseignez-le en haut de la page <em>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</em>. Rien n'a été enregistré.</span>
+  <button type="button" id="fermerBandeau" aria-label="Fermer l'avertissement">×</button>
+</div>
+
+<div id="voile" role="dialog" aria-modal="true" aria-labelledby="boiteMsg">
+  <div id="boite">
+    <p id="boiteMsg"></p>
+    <div class="barre">
+      <button type="button" id="boiteAnnuler">Annuler</button>
+      <button type="button" id="boiteOk" class="danger"></button>
+    </div>
+  </div>
+</div>
+
+<header class="titre">
+  <h1>Le vecteur vitesse</h1>
+</header>
+
+<main>
+  <section class="carte" aria-label="Identification">
+    <div class="identif">
+      <label for="numTP">Numéro de TP
+        <input type="text" id="numTP" autocomplete="off" maxlength="12">
+      </label>
+      <label for="numPoste">Numéro de poste
+        <input type="text" id="numPoste" autocomplete="off" maxlength="4" aria-describedby="bandeau">
+      </label>
+    </div>
+    <div class="barre">
+      <button type="button" class="plein js-enregistrer">Enregistrer</button>
+      <button type="button" class="js-importer">Importer mes réponses d'un jour précédent</button>
+      <button type="button" class="danger js-effacer">Effacer mes réponses</button>
+      <span class="etat" role="status"></span>
+    </div>
+    <div id="statut" role="status"></div>
+    <input type="file" id="fichierImport" accept=".json,application/json" hidden>
+    <p class="consigne">Vos réponses ne sont conservées que si vous cliquez sur « Enregistrer » : pensez à le faire avant de quitter la page.</p>
+  </section>
+
+  <section class="carte" id="partie1">
+    <h2>1. Construction du vecteur vitesse</h2>
+    <p class="enonce"><strong>Cette partie est à faire sur la feuille distribuée.</strong></p>
+  </section>
+
+  <section class="carte" id="partie2">
+    <h2>2. Étude de trajectoires courantes</h2>
+    <p>Les tracés précédents peuvent être fastidieux : l'outil informatique permet de s'affranchir de ces tracés manuels.</p>
+    <p>Choisissez une trajectoire ci-dessous. La <em>parabole</em> représente la chronophotographie d'un objet lancé obliquement vers le haut. Cliquez sur les divers points de la trajectoire, tous les cinq points environ : le vecteur vitesse se trace automatiquement (un deuxième clic sur le même point le retire). Faites de même pour les trois mouvements rectilignes : MRU (Mouvement Rectiligne Uniforme), MRA (Mouvement Rectiligne Accéléré) et MRR (Mouvement Rectiligne Ralenti).</p>
+    <div class="onglets" role="group" aria-label="Choix de la trajectoire">
+      <button type="button" data-sim="parabole" aria-pressed="true">Parabole</button>
+      <button type="button" data-sim="mru" aria-pressed="false">MRU</button>
+      <button type="button" data-sim="mra" aria-pressed="false">MRA</button>
+      <button type="button" data-sim="mrr" aria-pressed="false">MRR</button>
+    </div>
+    <canvas id="cvSim" width="680" height="360" aria-label="Chronophotographie et vecteurs vitesse"></canvas>
+    <div class="ctrl">
+      <button type="button" class="petit" id="effacerVecteurs">Retirer tous les vecteurs</button>
+      <span class="consigne" id="infoSim"></span>
+    </div>
+
+    <div class="question">
+      <p>Dans ces trois derniers cas, donnez les caractéristiques du vecteur vitesse :</p>
+      <ul>
+        <li>Direction : comment est-elle par rapport à la trajectoire ?</li>
+        <li>Sens : comment est-il par rapport au mouvement ?</li>
+        <li>Valeur : est-elle constante, augmente ou diminue-t-elle ?</li>
+      </ul>
+
+      <h3 style="margin:14px 0 2px">MRU</h3>
+      <div class="rep3">
+        <label for="mru_dir">Direction</label><textarea id="mru_dir" data-qid="q2_mru_direction" data-label="2. MRU – Direction du vecteur vitesse par rapport à la trajectoire"></textarea>
+        <label for="mru_sens">Sens</label><textarea id="mru_sens" data-qid="q2_mru_sens" data-label="2. MRU – Sens du vecteur vitesse par rapport au mouvement"></textarea>
+        <label for="mru_val">Valeur</label><textarea id="mru_val" data-qid="q2_mru_valeur" data-label="2. MRU – Valeur du vecteur vitesse"></textarea>
+      </div>
+
+      <h3 style="margin:14px 0 2px">MRA</h3>
+      <div class="rep3">
+        <label for="mra_dir">Direction</label><textarea id="mra_dir" data-qid="q2_mra_direction" data-label="2. MRA – Direction du vecteur vitesse par rapport à la trajectoire"></textarea>
+        <label for="mra_sens">Sens</label><textarea id="mra_sens" data-qid="q2_mra_sens" data-label="2. MRA – Sens du vecteur vitesse par rapport au mouvement"></textarea>
+        <label for="mra_val">Valeur</label><textarea id="mra_val" data-qid="q2_mra_valeur" data-label="2. MRA – Valeur du vecteur vitesse"></textarea>
+      </div>
+
+      <h3 style="margin:14px 0 2px">MRR</h3>
+      <div class="rep3">
+        <label for="mrr_dir">Direction</label><textarea id="mrr_dir" data-qid="q2_mrr_direction" data-label="2. MRR – Direction du vecteur vitesse par rapport à la trajectoire"></textarea>
+        <label for="mrr_sens">Sens</label><textarea id="mrr_sens" data-qid="q2_mrr_sens" data-label="2. MRR – Sens du vecteur vitesse par rapport au mouvement"></textarea>
+        <label for="mrr_val">Valeur</label><textarea id="mrr_val" data-qid="q2_mrr_valeur" data-label="2. MRR – Valeur du vecteur vitesse"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="carte">
+    <div class="barre" style="margin-top:0">
+      <button type="button" class="plein js-enregistrer">Enregistrer</button>
+      <button type="button" class="js-importer">Importer mes réponses d'un jour précédent</button>
+      <button type="button" class="danger js-effacer">Effacer mes réponses</button>
+      <span class="etat" role="status"></span>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Identité de l'appli (non visible par l'élève) ---------- */
+var TP_ID = 'AE17_vecteur_vitesse';
+var TP_VERSION = '1.0';
+
+function fr(x, d){ return x.toFixed(d).replace('.', ','); }
+
+/* ====================================================================
+   2. SIMULATIONS (paramètres issus des fichiers .dat)
+   ==================================================================== */
+var SIMS = {
+  parabole: { v0:[4.0000061, 6.9281997], a:[0,-5],  dt:0.08, n:35, titre:'Parabole : objet lancé obliquement vers le haut' },
+  mru:      { v0:[10,0],                 a:[0,0],   dt:0.08, n:25, titre:'MRU : mouvement rectiligne uniforme' },
+  mra:      { v0:[10,0],                 a:[20,0],  dt:0.08, n:20, titre:'MRA : mouvement rectiligne accéléré' },
+  mrr:      { v0:[15,0],                 a:[-5,0],  dt:0.2,  n:13, titre:'MRR : mouvement rectiligne ralenti' }
+};
+Object.keys(SIMS).forEach(function(k){
+  var s = SIMS[k]; s.pts = [];
+  for(var i=0;i<s.n;i++){
+    var t = i*s.dt;
+    s.pts.push([ s.v0[0]*t + 0.5*s.a[0]*t*t, s.v0[1]*t + 0.5*s.a[1]*t*t ]);
+  }
+  s.vit = [];
+  for(var j=0;j<s.n-1;j++) s.vit.push([ (s.pts[j+1][0]-s.pts[j][0])/s.dt, (s.pts[j+1][1]-s.pts[j][1])/s.dt ]);
+});
+var simCourante = 'parabole';
+var vecteurs = { parabole:{}, mru:{}, mra:{}, mrr:{} };
+var cvS = document.getElementById('cvSim');
+var infoSim = document.getElementById('infoSim');
+var geo = null;
+
+function geometrieSim(s){
+  var W = cvS.width, H = cvS.height, m = 60;
+  var xs = s.pts.map(function(p){return p[0];}), ys = s.pts.map(function(p){return p[1];});
+  var xmin = Math.min.apply(null,xs), xmax = Math.max.apply(null,xs), ymin = Math.min.apply(null,ys), ymax = Math.max.apply(null,ys);
+  var dx = Math.max(xmax-xmin, 1e-6), dy = Math.max(ymax-ymin, 1e-6);
+  var k = Math.min((W-2*m-90)/dx, (H-2*m)/dy);       /* px par m, repère orthonormé */
+  var ox = m, oy = H/2 + (ymin+ymax)/2*k;
+  var vmax = 0; s.vit.forEach(function(v){ vmax = Math.max(vmax, Math.hypot(v[0],v[1])); });
+  var ech = 100/vmax;                                  /* px par m/s : le plus long vecteur mesure 100 px */
+  var nice = [1,2,5,10,20,50,100], bar = nice[0];
+  nice.forEach(function(v){ if(v*ech <= 150) bar = v; });
+  return { k:k, ox:ox - xmin*k, oy:oy, ech:ech, bar:bar };
+}
+function ptSim(s, g, i){ return [ g.ox + s.pts[i][0]*g.k, g.oy - s.pts[i][1]*g.k ]; }
+function dessinerSim(){
+  var s = SIMS[simCourante], ctx = cvS.getContext('2d'), W = cvS.width, H = cvS.height;
+  geo = geometrieSim(s);
+  ctx.clearRect(0,0,W,H); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+  var i, p;
+  for(i=0;i<s.n;i++){
+    p = ptSim(s, geo, i);
+    ctx.fillStyle = '#d6249f'; ctx.beginPath(); ctx.arc(p[0],p[1],3.5,0,2*Math.PI); ctx.fill();
+  }
+  var sel = vecteurs[simCourante];
+  Object.keys(sel).forEach(function(k){
+    var idx = +k, v = s.vit[idx]; if(!v) return;
+    var a = ptSim(s, geo, idx), b = [a[0] + v[0]*geo.ech, a[1] - v[1]*geo.ech], ang = Math.atan2(b[1]-a[1], b[0]-a[0]);
+    ctx.strokeStyle = '#1d4e89'; ctx.fillStyle = '#1d4e89'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(b[0],b[1]);
+    ctx.lineTo(b[0]-9*Math.cos(ang-.4), b[1]-9*Math.sin(ang-.4)); ctx.lineTo(b[0]-9*Math.cos(ang+.4), b[1]-9*Math.sin(ang+.4)); ctx.closePath(); ctx.fill();
+  });
+  /* légende d'échelle */
+  var L = geo.bar*geo.ech, bx = 18, by = H-18;
+  ctx.strokeStyle = '#1d4e89'; ctx.fillStyle = '#1d4e89'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+L,by); ctx.stroke();
+  ctx.font = '12px system-ui,sans-serif'; ctx.fillText('Échelle des vecteurs : ' + geo.bar + ' m/s', bx, by-8);
+  infoSim.textContent = s.titre + ' – intervalle de temps entre deux points : ' + fr(s.dt, 2) + ' s.';
+}
+cvS.addEventListener('click', function(ev){
+  var s = SIMS[simCourante], r = cvS.getBoundingClientRect();
+  var x = (ev.clientX - r.left) * cvS.width / r.width, y = (ev.clientY - r.top) * cvS.height / r.height;
+  var best = -1, dmin = 14, i;
+  for(i=0;i<s.n;i++){ var p = ptSim(s, geo, i), d = Math.hypot(p[0]-x, p[1]-y); if(d < dmin){ dmin = d; best = i; } }
+  if(best < 0) return;
+  if(best >= s.n-1){ infoSim.textContent = 'Pas de vecteur vitesse pour le dernier point.'; return; }
+  if(vecteurs[simCourante][best]) delete vecteurs[simCourante][best]; else vecteurs[simCourante][best] = true;
+  dessinerSim();
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-sim]'), function(b){
+  b.addEventListener('click', function(){
+    simCourante = b.getAttribute('data-sim');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sim]'), function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+    dessinerSim();
+  });
+});
+document.getElementById('effacerVecteurs').addEventListener('click', function(){ vecteurs[simCourante] = {}; dessinerSim(); });
+
+/* ====================================================================
+   Boîte de dialogue (confirmations)
+   ==================================================================== */
+var voile = document.getElementById('voile');
+function dialogue(message, libelleOk){
+  return new Promise(function(resolve){
+    document.getElementById('boiteMsg').textContent = message;
+    var ok = document.getElementById('boiteOk'), an = document.getElementById('boiteAnnuler');
+    ok.textContent = libelleOk;
+    voile.classList.add('visible');
+    an.focus();
+    function fin(v){
+      voile.classList.remove('visible');
+      ok.removeEventListener('click', onOk); an.removeEventListener('click', onAn);
+      document.removeEventListener('keydown', onKey);
+      resolve(v);
+    }
+    function onOk(){ fin(true); }
+    function onAn(){ fin(false); }
+    function onKey(e){ if(e.key === 'Escape') fin(false); }
+    ok.addEventListener('click', onOk); an.addEventListener('click', onAn);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+/* ====================================================================
+   Réponses : collecte / application
+   ==================================================================== */
+function champs(){ return Array.prototype.slice.call(document.querySelectorAll('[data-qid]')); }
+
+function collecter(){
+  var rep = [];
+  champs().forEach(function(el){
+    var v = el.value;
+    rep.push({ id: el.getAttribute('data-qid'), intitule: el.getAttribute('data-label'), valeur: v });
+  });
+  return rep;
+}
+function aDesReponses(){
+  return collecter().some(function(r){
+    var v = r.valeur;
+    if(v === null || v === undefined) return false;
+    if(Array.isArray(v)) return v.length > 0;
+    if(typeof v === 'object') return true;
+    if(typeof v === 'number') return true;
+    return String(v).trim() !== '';
+  });
+}
+function appliquer(rep){
+  var m = {};
+  rep.forEach(function(r){ if(r && r.id) m[r.id] = r.valeur; });
+  champs().forEach(function(el){ var v = m[el.getAttribute('data-qid')]; el.value = (typeof v === 'string') ? v : ''; });
+}
+function toutEffacer(){ appliquer([]); }
+
+/* ---------- Numéro de poste ---------- */
+var inPoste = document.getElementById('numPoste');
+var inTP = document.getElementById('numTP');
+var bandeau = document.getElementById('bandeau');
+inPoste.addEventListener('input', function(){
+  var v = inPoste.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4);
+  if(v !== inPoste.value) inPoste.value = v;
+  if(v) cacherBandeau();
+});
+function montrerBandeau(){
+  bandeau.classList.add('visible');
+  inPoste.classList.add('invalide');
+  inPoste.setAttribute('aria-invalid','true');
+  inPoste.focus();
+}
+function cacherBandeau(){
+  bandeau.classList.remove('visible');
+  inPoste.classList.remove('invalide');
+  inPoste.removeAttribute('aria-invalid');
+}
+document.getElementById('fermerBandeau').addEventListener('click', cacherBandeau);
+
+/* ---------- Modifications non enregistrées ---------- */
+var modifie = false;
+function majEtat(){ Array.prototype.forEach.call(document.querySelectorAll('.etat'), function(e){ e.textContent = modifie ? '⚠ Modifications non enregistrées' : ''; }); }
+function marquerModifie(){ modifie = true; majEtat(); }
+function marquerEnregistre(){ modifie = false; majEtat(); }
+['input','change'].forEach(function(t){
+  document.addEventListener(t, function(ev){ if(ev.target && ev.target.closest && ev.target.closest('[data-qid]')) marquerModifie(); });
+});
+window.addEventListener('beforeunload', function(ev){ if(modifie){ ev.preventDefault(); ev.returnValue = ''; } });
+
+var statut = document.getElementById('statut');
+function dire(texte, type){ statut.textContent = texte; statut.className = type; }
+
+function maintenantParis(){
+  var d = new Date(), parts = {};
+  new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit',
+      hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' })
+    .formatToParts(d).forEach(function(p){ parts[p.type] = p.value; });
+  if(parts.hour === '24') parts.hour = '00';
+  var asUTC = Date.UTC(+parts.year, +parts.month-1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  var off = Math.round((asUTC - Math.floor(d.getTime()/1000)*1000) / 60000);
+  var s = off >= 0 ? '+' : '-'; off = Math.abs(off);
+  var oh = ('0'+Math.floor(off/60)).slice(-2), om = ('0'+(off%60)).slice(-2);
+  return {
+    iso: parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+':'+parts.second+s+oh+':'+om,
+    horodatage: parts.year+'-'+parts.month+'-'+parts.day+'_'+parts.hour+parts.minute
+  };
+}
+
+function enregistrer(){
+  var poste = inPoste.value.trim();
+  if(!poste){ montrerBandeau(); return; }
+  var tp = inTP.value.trim(), t = maintenantParis();
+  var data = { tp_id: TP_ID, version: TP_VERSION, numero_tp: tp, numero_poste: poste, date_heure: t.iso, reponses: collecter() };
+  var json = JSON.stringify(data, null, 2);
+  var tpNom = tp.replace(/[^0-9A-Za-z_-]+/g,'_');
+  var nom = (tpNom ? 'TP_' + tpNom + '_' : '') + 'poste' + poste + '_' + t.horodatage + '.json';
+  if(window.showSaveFilePicker){
+    window.showSaveFilePicker({ suggestedName: nom, types:[{ description:'Réponses (JSON)', accept:{ 'application/json':['.json'] } }] })
+      .then(function(h){ return h.createWritable().then(function(w){ return w.write(json).then(function(){ return w.close(); }); }).then(function(){ return h.name; }); })
+      .then(function(n){ dire('Réponses enregistrées : ' + n, 'ok'); marquerEnregistre(); })
+      .catch(function(e){ if(e && e.name === 'AbortError') return; telecharger(json, nom); });
+  } else telecharger(json, nom);
+}
+function telecharger(json, nom){
+  var blob = new Blob([json], { type:'application/json' }), url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href = url; a.download = nom;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  dire('Fichier téléchargé : ' + nom, 'ok'); marquerEnregistre();
+}
+
+var fichier = document.getElementById('fichierImport');
+function demanderImport(){ fichier.value = ''; fichier.click(); }
+fichier.addEventListener('change', function(){
+  var f = fichier.files && fichier.files[0];
+  if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var data;
+    try { data = JSON.parse(rd.result); } catch(e){ data = null; }
+    if(!data || typeof data !== 'object' || !Array.isArray(data.reponses)){
+      dire('Import refusé : ce fichier n\'est pas un fichier de réponses produit par « Enregistrer ».', 'err'); return;
+    }
+    if(data.tp_id !== TP_ID){ dire('Import refusé : ce fichier correspond à un autre TP. Aucune réponse n\'a été modifiée.', 'err'); return; }
+    if(data.version !== TP_VERSION){ dire('Import refusé : ce fichier a été enregistré avec une autre version de ce TP. Aucune réponse n\'a été modifiée.', 'err'); return; }
+    function faire(){
+      appliquer(data.reponses);
+      marquerEnregistre();
+      dire('Réponses importées. Le numéro de poste et le numéro de TP de cette page n\'ont pas été modifiés.', 'ok');
+    }
+    if(aDesReponses()){
+      dialogue('Des réponses sont déjà saisies. Les remplacer par celles du fichier importé ?', 'Remplacer').then(function(ok){ if(ok) faire(); });
+    } else faire();
+  };
+  rd.onerror = function(){ dire('Import refusé : le fichier n\'a pas pu être lu.', 'err'); };
+  rd.readAsText(f);
+});
+
+function demanderEffacement(){
+  dialogue('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer').then(function(ok){
+    if(ok){ toutEffacer(); marquerEnregistre(); dire('Toutes les réponses ont été effacées.', 'ok'); }
+  });
+}
+Array.prototype.forEach.call(document.querySelectorAll('.js-enregistrer'), function(b){ b.addEventListener('click', enregistrer); });
+Array.prototype.forEach.call(document.querySelectorAll('.js-importer'), function(b){ b.addEventListener('click', demanderImport); });
+Array.prototype.forEach.call(document.querySelectorAll('.js-effacer'), function(b){ b.addEventListener('click', demanderEffacement); });
+
+dessinerSim();
+})();
+</script>
+</body>
+</html>

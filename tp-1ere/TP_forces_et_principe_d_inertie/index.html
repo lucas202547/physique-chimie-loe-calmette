@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forces et principe d'inertie</title>
+<style>
+:root{--bleu:#1d4e89;--bleu-clair:#e8f0fa;--rouge:#b42318;--rouge-clair:#fdecea;--vert:#1a7f37;--bord:#c9d3e0;--texte:#1b2430}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texte);background:#f4f6fa;line-height:1.5;font-size:16px}
+header.titre{background:var(--bleu);color:#fff;padding:14px 20px}
+header.titre h1{margin:0;font-size:1.35rem}
+header.titre p{margin:2px 0 0;opacity:.9;font-size:.95rem}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.carte{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.carte h2{margin:0 0 8px;font-size:1.15rem;color:var(--bleu)}
+.identif{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.identif label{display:flex;flex-direction:column;font-weight:600;font-size:.95rem}
+.identif input{margin-top:4px;padding:8px 10px;font-size:1rem;border:1px solid #8a97a8;border-radius:6px;width:11rem}
+input.invalide{border:2px solid var(--rouge);background:var(--rouge-clair)}
+.barre{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--bleu);background:#fff;color:var(--bleu);padding:8px 14px;font-weight:600}
+button:hover{background:var(--bleu-clair)}
+button.plein{background:var(--bleu);color:#fff}
+button.plein:hover{background:#163c6b}
+button.danger{border-color:var(--rouge);color:var(--rouge)}
+button.danger:hover{background:var(--rouge-clair)}
+button.petit{padding:4px 10px;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f5a524;outline-offset:1px}
+#statut{margin-top:10px;padding:8px 12px;border-radius:6px;display:none;font-size:.95rem}
+#statut.ok{display:block;background:#e6f4ea;border-left:5px solid var(--vert)}
+#statut.err{display:block;background:var(--rouge-clair);border-left:5px solid var(--rouge)}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:1000;display:none;background:var(--rouge-clair);border-left:8px solid var(--rouge);color:#5c0f08;padding:12px 48px 12px 16px;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#bandeau.visible{display:flex;gap:10px;align-items:flex-start}
+#bandeau .icone{font-size:22px;line-height:1.2}
+#bandeau button{position:absolute;right:10px;top:8px;border:none;background:transparent;font-size:22px;color:#5c0f08;padding:2px 8px;line-height:1}
+.question{margin:14px 0}
+.question .num{font-weight:700;color:var(--bleu)}
+textarea{width:100%;min-height:80px;padding:8px 10px;font:inherit;border:1px solid #8a97a8;border-radius:6px;resize:vertical}
+input[type=text].libre{padding:8px 10px;font:inherit;border:1px solid #8a97a8;border-radius:6px;width:100%;max-width:26rem}
+fieldset{border:none;padding:0;margin:6px 0}
+fieldset label{margin-right:18px;white-space:nowrap}
+.enonce{background:var(--bleu-clair);border-left:4px solid var(--bleu);padding:8px 12px;border-radius:4px;margin:8px 0}
+.consigne{font-size:.93rem;color:#44546a}
+.zone{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+canvas{border:1px solid #8a97a8;border-radius:4px;background:#fff;max-width:100%;height:auto;touch-action:none}
+.cadre{max-width:300px}
+.ctrl{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.motifs{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em}
+.trous input{width:11rem;max-width:100%;padding:4px 8px;font:inherit;border:1px solid #8a97a8;border-radius:6px;margin:0 4px}
+#voile{position:fixed;inset:0;background:rgba(20,30,45,.5);display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
+#voile.visible{display:flex}
+#boite{background:#fff;border-radius:10px;padding:20px 22px;max-width:440px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#boite p{margin:0 0 16px;font-size:1.05rem}
+#boite .barre{justify-content:flex-end;margin:0}
+.logiciel{margin:8px 0}
+.logiciel img{vertical-align:middle;height:1.3em;border:1px solid #8a97a8;border-radius:3px}
+.etat{font-size:.95rem;font-weight:700;color:var(--rouge);align-self:center}
+</style>
+</head>
+<body>
+
+<div id="bandeau" role="alert" aria-live="assertive">
+  <span class="icone" aria-hidden="true">⚠</span>
+  <span><strong>Numéro de poste manquant.</strong> Renseignez-le en haut de la page <em>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</em>. Rien n'a été enregistré.</span>
+  <button type="button" id="fermerBandeau" aria-label="Fermer l'avertissement">×</button>
+</div>
+
+<div id="voile" role="dialog" aria-modal="true" aria-labelledby="boiteMsg">
+  <div id="boite">
+    <p id="boiteMsg"></p>
+    <div class="barre">
+      <button type="button" id="boiteAnnuler">Annuler</button>
+      <button type="button" id="boiteOk" class="danger"></button>
+    </div>
+  </div>
+</div>
+
+<header class="titre">
+  <h1>Forces et principe d'inertie</h1>
+  <p>Rappels de seconde</p>
+</header>
+
+<main>
+  <section class="carte" aria-label="Identification">
+    <div class="identif">
+      <label for="numTP">Numéro de TP
+        <input type="text" id="numTP" autocomplete="off" maxlength="12">
+      </label>
+      <label for="numPoste">Numéro de poste
+        <input type="text" id="numPoste" autocomplete="off" maxlength="4" aria-describedby="bandeau">
+      </label>
+    </div>
+    <div class="barre">
+      <button type="button" class="plein js-enregistrer">Enregistrer</button>
+      <button type="button" class="js-importer">Importer mes réponses d'un jour précédent</button>
+      <button type="button" class="danger js-effacer">Effacer mes réponses</button>
+      <span class="etat" role="status"></span>
+    </div>
+    <div id="statut" role="status"></div>
+    <input type="file" id="fichierImport" accept=".json,application/json" hidden>
+    <p class="consigne">Vos réponses ne sont conservées que si vous cliquez sur « Enregistrer » : pensez à le faire avant de quitter la page.</p>
+  </section>
+
+  <section class="carte" id="partieA">
+    <h2>Partie A – Étude de la vidéo <em>mouvement_01</em></h2>
+    <div class="enonce logiciel">
+      <p style="margin:0">Ouvrir le logiciel <em>LatisPro</em><sup>®</sup> situé dans le menu Démarrer de l'ordinateur.</p>
+    </div>
+
+    <div class="question">
+      <p><span class="num">1.</span> <em>Edition &gt; Analyse de séquences vidéos</em>. À l'aide du menu <em>Fichiers</em> de cette fenêtre vidéo, charger la vidéo <em>mouvement_01</em> dans le dossier <em>Mes Documents &gt; Devoirs &gt; hloesel &gt; …</em> (dossier noté au tableau). Agrandir la fenêtre vidéo en double-cliquant sur son bandeau, puis revenir sur la première image en cliquant sur <img src="data:image/png;base64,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" alt="bouton « image précédente » de la fenêtre vidéo" width="25" height="26" style="vertical-align:middle"></p>
+      <p><span class="num">2.</span> <u>Sélection de l'origine</u> : choisir un point quelconque de l'écran. <u>Sélection de l'étalon</u> : cliquer-glisser-cliquer entre deux points quelconques de la fenêtre et laisser la valeur par défaut &gt; <em>OK</em>. Avancer jusqu'à l'image 4 puis <u>Sélection manuelle des points</u> : cliquer sur <strong>le point d'intersection entre la ficelle et la masselotte</strong> qui constitue le système étudié, jusqu'à l'image n°19.</p>
+      <p><span class="num">3.</span> Fermer la fenêtre vidéo. Pour afficher le graphe de la trajectoire, glisser <em>Mouvement Y</em> dans une fenêtre graphique et <em>Mouvement X</em> <strong><u>sous l'axe horizontal en trait plein du graphe</u></strong>. Puis <em>Clic droit &gt; repère orthonormé</em>. Enregistrer votre fichier. Reproduire sur votre feuille la trajectoire de la masselotte.</p>
+    </div>
+
+    <div class="question">
+      <p><span class="num">4. a.</span> Choisir, parmi les termes suivants, celui qui qualifie la trajectoire observée :</p>
+      <fieldset data-qid="q4a_trajectoire" data-label="4a. Qualificatif de la trajectoire" data-type="radio">
+        <label><input type="radio" name="q4a" value="rectiligne"> rectiligne</label>
+        <label><input type="radio" name="q4a" value="curviligne"> curviligne</label>
+        <label><input type="radio" name="q4a" value="circulaire"> circulaire</label>
+      </fieldset>
+    </div>
+
+    <div class="question">
+      <p><span class="num">b.</span> Lorsque la vitesse d'un système est constante on qualifie le mouvement d'uniforme. Est-ce le cas ici ? Justifier votre réponse sachant qu'entre deux images successives s'écoule toujours la même durée.</p>
+      <fieldset data-qid="q4b_uniforme" data-label="4b. Le mouvement est-il uniforme ?" data-type="radio">
+        <label><input type="radio" name="q4b" value="oui"> Oui</label>
+        <label><input type="radio" name="q4b" value="non"> Non</label>
+      </fieldset>
+      <textarea data-qid="q4b_justification" data-label="4b. Justification" aria-label="Justification de la question 4b"></textarea>
+    </div>
+
+    <div class="question">
+      <p><span class="num">c.</span> Compléter alors : le mouvement du système est</p>
+      <p class="motifs">r _ _ t _ _ _ g _ e &nbsp; u _ _ f _ _ _ e</p>
+      <input type="text" class="libre" data-qid="q4c_mouvement" data-label="4c. Le mouvement du système est (deux mots)" aria-label="Les deux mots complets" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="question">
+      <p><span class="num">5.</span> Dans quel référentiel a-t-on étudié le mouvement du système ?</p>
+      <textarea data-qid="q6_referentiel" data-label="5. Référentiel d'étude" aria-label="Réponse à la question 5" style="min-height:56px"></textarea>
+    </div>
+  </section>
+
+  <section class="carte" id="partieB">
+    <h2>Partie B – Analyse des forces et principe d'inertie</h2>
+    <div class="enonce">
+      Par définition, une force est un phénomène susceptible de modifier le mouvement d'un corps (c'est-à-dire la valeur de sa vitesse et/ou sa trajectoire).
+    </div>
+
+    <div class="question">
+      <p><span class="num">6. a.</span> Déterminons les forces qui s'exercent sur notre système :</p>
+      <p>Isaac Newton (1642 – 1727) a affirmé qu'il existait une force d'attraction (qu'il a qualifiée de « gravitationnelle ») entre deux corps. Lorsque ces deux corps sont courants, la valeur de cette force est négligeable, mais quand l'un des deux est très massif (comme un astre), elle ne l'est plus et porte alors le nom de <strong><u>Poids</u></strong>.</p>
+      <p>Une force se représente par une flèche orientée dans une direction, un sens et d'une longueur donnée. Représenter cette flèche sur le système étudié (zone de dessin ci-dessous) sachant que la direction du poids est verticale, son sens vers le bas. Son origine est au centre du système.</p>
+      <p><span class="num">b.</span> En analysant le dispositif expérimental, déterminer la 2<sup>ème</sup> force s'exerçant sur le système et la représenter (avec la même échelle que le poids).</p>
+      <div class="zone">
+        <div class="cadre">
+          <canvas id="cvForces" width="300" height="534" aria-label="Image du système pour tracer les forces"></canvas>
+          <fieldset class="ctrl" style="margin:6px 0 0">
+            <label><input type="radio" name="outil" value="poids" checked> Tracer le poids</label>
+            <label><input type="radio" name="outil" value="force2"> Tracer la 2<sup>ème</sup> force</label>
+          </fieldset>
+          <div class="ctrl"><button type="button" class="petit" id="effacerFleches">Effacer les flèches</button></div>
+          <p class="consigne">Cliquez-glissez depuis le centre du système pour tracer une flèche.</p>
+        </div>
+        <div style="flex:1;min-width:240px">
+          <label for="q5b_nom"><strong>Nom de la 2<sup>ème</sup> force :</strong></label><br>
+          <input type="text" id="q5b_nom" class="libre" data-qid="q5b_force2_nom" data-label="6b. Nom de la 2ème force" autocomplete="off">
+          <p style="margin-top:14px"><span class="num">c.</span> Pourquoi peut-on dire que ces deux forces se compensent ?</p>
+          <textarea data-qid="q5c_compensation" data-label="6c. Pourquoi ces deux forces se compensent-elles ?" aria-label="Réponse à la question 6c"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p><span class="num">d.</span> Compléter alors le principe d'inertie, énoncé par Galilée (1564 – 1642) :</p>
+      <div class="enonce trous">
+        « Tout corps persévère en son état de repos ou de mouvement
+        <input type="text" data-qid="q5d_1" data-label="6d. Premier mot manquant (mouvement …)" aria-label="Premier mot manquant" autocomplete="off">
+        uniforme si et seulement si les
+        <input type="text" data-qid="q5d_2" data-label="6d. Deuxième mot manquant (les … qui s'exercent sur lui)" aria-label="Deuxième mot manquant" autocomplete="off">
+        qui s'exercent sur lui
+        <input type="text" data-qid="q5d_3" data-label="6d. Fin de la phrase" aria-label="Fin de la phrase" autocomplete="off" style="width:18rem">
+        . »
+      </div>
+    </div>
+
+  </section>
+
+  <section class="carte" id="partieC">
+    <h2>Partie C – Étude de la vidéo <em>mouvement_02</em></h2>
+    <div class="question">
+      <p><span class="num">7.</span> Effectuer les opérations 1. et 2. avec le fichier vidéo <em>mouvement_02</em> <em>(attention, cette seconde vidéo comporte quelques « bugs » : entre deux images, la masselotte ne bouge parfois pas. Dans ce cas, avancer d'une image et continuer le pointage.)</em></p>
+      <p>Une fois le pointage effectué, afficher le graphe Y = f(X) dans une deuxième fenêtre graphique (on peut exceptionnellement relier les points par des segments). Reproduire sur votre feuille la trajectoire obtenue.</p>
+    </div>
+
+    <div class="question">
+      <p>Cette vidéo a été réalisée par une caméra effectuant un mouvement complexe.</p>
+      <p><span class="num">a.</span> Le mouvement obtenu est-il rectiligne uniforme ?</p>
+      <textarea data-qid="q7a_rectiligne_uniforme" data-label="7a. Le mouvement obtenu est-il rectiligne uniforme ?" aria-label="Réponse 7a" style="min-height:60px"></textarea>
+      <p><span class="num">b.</span> Le bilan des forces est-il le même que précédemment ?</p>
+      <textarea data-qid="q7b_bilan_forces" data-label="7b. Le bilan des forces est-il le même que précédemment ?" aria-label="Réponse 7b" style="min-height:60px"></textarea>
+      <p><span class="num">c.</span> Le principe d'inertie est-il vrai dans tous les référentiels ?</p>
+      <textarea data-qid="q7c_principe_referentiels" data-label="7c. Le principe d'inertie est-il vrai dans tous les référentiels ?" aria-label="Réponse 7c" style="min-height:60px"></textarea>
+    </div>
+  </section>
+
+  <section class="carte">
+    <div class="barre" style="margin-top:0">
+      <button type="button" class="plein js-enregistrer">Enregistrer</button>
+      <button type="button" class="js-importer">Importer mes réponses d'un jour précédent</button>
+      <button type="button" class="danger js-effacer">Effacer mes réponses</button>
+      <span class="etat" role="status"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Identité de l'appli (non visible par l'élève) ---------- */
+var TP_ID = 'AE16_principe_inertie';
+var TP_VERSION = '1.0';
+
+/* ---------- Copie d'écran servant au schéma des forces (image 10 de mouvement_01) ---------- */
+var IMG_FORCES_SRC = "data:image/jpeg;base64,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";
+var W = 300, H = 534;       /* taille de l'image (px) */
+var imgForces = new Image();
+imgForces.onload = function(){ dessinerForces(); };
+imgForces.src = IMG_FORCES_SRC;
+
+/* ---------- Schéma des forces (flèches) ---------- */
+var fleches = { poids: null, force2: null };
+var cvF = document.getElementById('cvForces');
+var tirage = null;
+function couleurFleche(n){ return n === 'poids' ? '#1d4e89' : '#c2410c'; }
+function dessinerFleche(ctx, f, couleur, nom){
+  if(!f) return;
+  var dx = f.x2 - f.x1, dy = f.y2 - f.y1, L = Math.hypot(dx,dy);
+  if(L < 2) return;
+  var a = Math.atan2(dy,dx);
+  ctx.strokeStyle = couleur; ctx.fillStyle = couleur; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(f.x2,f.y2);
+  ctx.lineTo(f.x2-12*Math.cos(a-.4), f.y2-12*Math.sin(a-.4));
+  ctx.lineTo(f.x2-12*Math.cos(a+.4), f.y2-12*Math.sin(a+.4));
+  ctx.closePath(); ctx.fill();
+  ctx.font = 'bold 13px system-ui,sans-serif';
+  ctx.fillText(nom, f.x2+6, f.y2+(dy>=0?14:-6));
+}
+function dessinerForces(){
+  var ctx = cvF.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  if(imgForces.complete && imgForces.naturalWidth) ctx.drawImage(imgForces,0,0,W,H);
+  dessinerFleche(ctx, fleches.poids, couleurFleche('poids'), 'Poids');
+  dessinerFleche(ctx, fleches.force2, couleurFleche('force2'), 'Force n°2');
+  if(tirage){ dessinerFleche(ctx, tirage.f, couleurFleche(tirage.nom), tirage.nom==='poids'?'Poids':'Force n°2'); }
+}
+function posCanvas(ev){
+  var r = cvF.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
+}
+cvF.addEventListener('pointerdown', function(ev){
+  var nom = document.querySelector('input[name="outil"]:checked').value;
+  var p = posCanvas(ev);
+  tirage = { nom: nom, f: { x1:p.x, y1:p.y, x2:p.x, y2:p.y } };
+  cvF.setPointerCapture(ev.pointerId);
+  ev.preventDefault();
+});
+cvF.addEventListener('pointermove', function(ev){
+  if(!tirage) return;
+  var p = posCanvas(ev); tirage.f.x2 = p.x; tirage.f.y2 = p.y; dessinerForces();
+});
+function finTirage(){
+  if(!tirage) return;
+  var f = tirage.f;
+  if(Math.hypot(f.x2-f.x1, f.y2-f.y1) >= 5){
+    fleches[tirage.nom] = { x1:Math.round(f.x1), y1:Math.round(f.y1), x2:Math.round(f.x2), y2:Math.round(f.y2) };
+    marquerModifie();
+  }
+  tirage = null; dessinerForces();
+}
+cvF.addEventListener('pointerup', finTirage);
+cvF.addEventListener('pointercancel', function(){ tirage = null; dessinerForces(); });
+document.getElementById('effacerFleches').addEventListener('click', function(){
+  fleches = { poids: null, force2: null }; dessinerForces(); marquerModifie();
+});
+
+/* ---------- Boîte de dialogue (confirmations) ---------- */
+var voile = document.getElementById('voile');
+function dialogue(message, libelleOk){
+  return new Promise(function(resolve){
+    document.getElementById('boiteMsg').textContent = message;
+    var ok = document.getElementById('boiteOk'), an = document.getElementById('boiteAnnuler');
+    ok.textContent = libelleOk;
+    voile.classList.add('visible');
+    an.focus();
+    function fin(v){
+      voile.classList.remove('visible');
+      ok.removeEventListener('click', onOk); an.removeEventListener('click', onAn);
+      document.removeEventListener('keydown', onKey);
+      resolve(v);
+    }
+    function onOk(){ fin(true); }
+    function onAn(){ fin(false); }
+    function onKey(e){ if(e.key === 'Escape') fin(false); }
+    ok.addEventListener('click', onOk); an.addEventListener('click', onAn);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+/* ---------- Réponses : collecte / application ---------- */
+function champs(){ return Array.prototype.slice.call(document.querySelectorAll('[data-qid]')); }
+
+function collecter(){
+  var rep = [];
+  champs().forEach(function(el){
+    var v;
+    if(el.tagName === 'FIELDSET'){ var c = el.querySelector('input:checked'); v = c ? c.value : ''; }
+    else v = el.value;
+    rep.push({ id: el.getAttribute('data-qid'), intitule: el.getAttribute('data-label'), valeur: v });
+  });
+  rep.push({ id:'q5ab_fleches', intitule:'6a et 6b. Flèches tracées (poids et 2ème force), coordonnées en px sur la copie d\'écran (image 10 de mouvement_01)', valeur: { poids: fleches.poids, force2: fleches.force2 } });
+  return rep;
+}
+
+function aDesReponses(){
+  return collecter().some(function(r){
+    var v = r.valeur;
+    if(v && typeof v === 'object') return !!(v.poids || v.force2);
+    return String(v).trim() !== '';
+  });
+}
+
+function appliquer(rep){
+  var m = {};
+  rep.forEach(function(r){ if(r && r.id) m[r.id] = r.valeur; });
+  var f = m['q5ab_fleches'] || {};
+  function ok(o){ return o && ['x1','y1','x2','y2'].every(function(k){ return typeof o[k] === 'number'; }) ? o : null; }
+  fleches = { poids: ok(f.poids), force2: ok(f.force2) };
+  champs().forEach(function(el){
+    var v = m[el.getAttribute('data-qid')];
+    v = (typeof v === 'string') ? v : '';
+    if(el.tagName === 'FIELDSET'){
+      Array.prototype.forEach.call(el.querySelectorAll('input'), function(i){ i.checked = (i.value === v); });
+    } else el.value = v;
+  });
+  dessinerForces();
+}
+
+function toutEffacer(){
+  appliquer([]);
+}
+
+/* ---------- Numéro de poste ---------- */
+var inPoste = document.getElementById('numPoste');
+var inTP = document.getElementById('numTP');
+var bandeau = document.getElementById('bandeau');
+inPoste.addEventListener('input', function(){
+  var v = inPoste.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,4);
+  if(v !== inPoste.value) inPoste.value = v;
+  if(v) cacherBandeau();
+});
+function montrerBandeau(){
+  bandeau.classList.add('visible');
+  inPoste.classList.add('invalide');
+  inPoste.setAttribute('aria-invalid','true');
+  inPoste.focus();
+}
+function cacherBandeau(){
+  bandeau.classList.remove('visible');
+  inPoste.classList.remove('invalide');
+  inPoste.removeAttribute('aria-invalid');
+}
+document.getElementById('fermerBandeau').addEventListener('click', cacherBandeau);
+
+/* ---------- Messages d'état ---------- */
+/* ---------- Modifications non enregistrées ---------- */
+var modifie = false;
+function majEtat(){ Array.prototype.forEach.call(document.querySelectorAll('.etat'), function(e){ e.textContent = modifie ? '⚠ Modifications non enregistrées' : ''; }); }
+function marquerModifie(){ modifie = true; majEtat(); }
+function marquerEnregistre(){ modifie = false; majEtat(); }
+['input','change'].forEach(function(t){
+  document.addEventListener(t, function(ev){ if(ev.target && ev.target.closest && ev.target.closest('[data-qid]')) marquerModifie(); });
+});
+window.addEventListener('beforeunload', function(ev){ if(modifie){ ev.preventDefault(); ev.returnValue = ''; } });
+
+var statut = document.getElementById('statut');
+function dire(texte, type){
+  statut.textContent = texte;
+  statut.className = type;
+}
+
+/* ---------- Date / heure Europe/Paris ---------- */
+function maintenantParis(){
+  var d = new Date();
+  var parts = {};
+  new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit',
+      hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' })
+    .formatToParts(d).forEach(function(p){ parts[p.type] = p.value; });
+  if(parts.hour === '24') parts.hour = '00';
+  var asUTC = Date.UTC(+parts.year, +parts.month-1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  var off = Math.round((asUTC - Math.floor(d.getTime()/1000)*1000) / 60000);
+  var s = off >= 0 ? '+' : '-'; off = Math.abs(off);
+  var oh = ('0'+Math.floor(off/60)).slice(-2), om = ('0'+(off%60)).slice(-2);
+  return {
+    iso: parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+':'+parts.second+s+oh+':'+om,
+    horodatage: parts.year+'-'+parts.month+'-'+parts.day+'_'+parts.hour+parts.minute
+  };
+}
+
+/* ---------- Enregistrer ---------- */
+function enregistrer(){
+  var poste = inPoste.value.trim();
+  if(!poste){ montrerBandeau(); return; }
+  var tp = inTP.value.trim();
+  var t = maintenantParis();
+  var data = {
+    tp_id: TP_ID,
+    version: TP_VERSION,
+    numero_tp: tp,
+    numero_poste: poste,
+    date_heure: t.iso,
+    reponses: collecter()
+  };
+  var json = JSON.stringify(data, null, 2);
+  var tpNom = tp.replace(/[^0-9A-Za-z_-]+/g,'_');
+  var nom = (tpNom ? 'TP_' + tpNom + '_' : '') + 'poste' + poste + '_' + t.horodatage + '.json';
+
+  if(window.showSaveFilePicker){
+    window.showSaveFilePicker({ suggestedName: nom, types:[{ description:'Réponses (JSON)', accept:{ 'application/json':['.json'] } }] })
+      .then(function(h){ return h.createWritable().then(function(w){ return w.write(json).then(function(){ return w.close(); }); }).then(function(){ return h.name; }); })
+      .then(function(n){ dire('Réponses enregistrées : ' + n, 'ok'); marquerEnregistre(); })
+      .catch(function(e){
+        if(e && e.name === 'AbortError') return;
+        telecharger(json, nom);
+      });
+  } else telecharger(json, nom);
+}
+function telecharger(json, nom){
+  var blob = new Blob([json], { type:'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = nom;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  dire('Fichier téléchargé : ' + nom, 'ok'); marquerEnregistre();
+}
+
+/* ---------- Importer ---------- */
+var fichier = document.getElementById('fichierImport');
+function demanderImport(){ fichier.value = ''; fichier.click(); }
+fichier.addEventListener('change', function(){
+  var f = fichier.files && fichier.files[0];
+  if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var data;
+    try { data = JSON.parse(rd.result); } catch(e){ data = null; }
+    if(!data || typeof data !== 'object' || !Array.isArray(data.reponses)){
+      dire('Import refusé : ce fichier n\'est pas un fichier de réponses produit par « Enregistrer ».', 'err'); return;
+    }
+    if(data.tp_id !== TP_ID){
+      dire('Import refusé : ce fichier correspond à un autre TP. Aucune réponse n\'a été modifiée.', 'err'); return;
+    }
+    if(data.version !== TP_VERSION){
+      dire('Import refusé : ce fichier a été enregistré avec une autre version de ce TP. Aucune réponse n\'a été modifiée.', 'err'); return;
+    }
+    function faire(){
+      appliquer(data.reponses);
+      marquerEnregistre();
+      dire('Réponses importées. Le numéro de poste et le numéro de TP de cette page n\'ont pas été modifiés.', 'ok');
+    }
+    if(aDesReponses()){
+      dialogue('Des réponses sont déjà saisies. Les remplacer par celles du fichier importé ?', 'Remplacer').then(function(ok){ if(ok) faire(); });
+    } else faire();
+  };
+  rd.onerror = function(){ dire('Import refusé : le fichier n\'a pas pu être lu.', 'err'); };
+  rd.readAsText(f);
+});
+
+/* ---------- Effacer ---------- */
+function demanderEffacement(){
+  dialogue('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer').then(function(ok){
+    if(ok){ toutEffacer(); marquerEnregistre(); dire('Toutes les réponses ont été effacées.', 'ok'); }
+  });
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('.js-enregistrer'), function(b){ b.addEventListener('click', enregistrer); });
+Array.prototype.forEach.call(document.querySelectorAll('.js-importer'), function(b){ b.addEventListener('click', demanderImport); });
+Array.prototype.forEach.call(document.querySelectorAll('.js-effacer'), function(b){ b.addEventListener('click', demanderEffacement); });
+
+dessinerForces();
+})();
+</script>
+</body>
+</html>
