@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Échelle de teintes</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --ink:#1d2733; --muted:#5b6776; --line:#d5dbe3;
+    --accent:#0b5cad; --accent-ink:#fff; --accent-soft:#e6f0fb;
+    --warn:#9a3b00; --warn-bg:#fff1e6; --ok:#0d6b3a; --ok-bg:#e6f6ec; --err:#a31621; --err-bg:#fdeaec;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 120px}
+
+  /* Barre du haut */
+  .topbar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .topbar-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+  .toptitle{font-weight:600;flex:1 1 200px;min-width:160px}
+  .poste{display:flex;align-items:center;gap:8px}
+  .poste label{font-weight:600;white-space:nowrap}
+  .poste input[type=text]{width:5.6em;text-align:center;font-size:1.05rem;padding:6px 8px;border:2px solid var(--line);border-radius:8px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  #etat{font-size:14px;font-weight:700;color:var(--err)}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--accent);padding:7px 14px;font-weight:600}
+  button:hover{background:var(--accent-soft)}
+  button.primary{background:var(--accent);color:var(--accent-ink)}
+  button.primary:hover{background:#094c91}
+  button.danger{border-color:var(--err);color:var(--err)}
+  button.danger:hover{background:var(--err-bg)}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #f2a900;outline-offset:1px}
+  #msg{position:fixed;right:16px;bottom:72px;left:16px;max-width:460px;margin-left:auto;z-index:30}
+  #msg .m{margin:0;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer;padding:9px 14px;border-radius:8px;border:1px solid;font-weight:500}
+  #msg .m.ok{background:var(--ok-bg);color:var(--ok);border-color:#9fd6b6}
+  #msg .m.warn{background:var(--warn-bg);color:var(--warn);border-color:#f0b98a}
+  #msg .m.err{background:var(--err-bg);color:var(--err);border-color:#eba3a9}
+  #msg .m.info{background:var(--accent-soft);color:#08407a;border-color:#a9c9ec}
+
+  /* Palette de saisie */
+  .fab{position:fixed;right:16px;bottom:16px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.3);padding:10px 20px;border-radius:999px}
+  .palette{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fffbea;border-top:1px solid #ecdc9a;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
+  .palette-in{max-width:980px;margin:0 auto;padding:5px 160px 5px 16px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.9rem}
+  .palette span.lbl{color:#6b5a00;font-weight:600;margin-right:4px}
+  .palette button{padding:2px 9px;font-weight:500;font-size:.95rem;border-color:#c9b64b;color:#4d4100;background:#fff}
+  .palette button:hover{background:#fff4c2}
+
+  /* En-tête du TP */
+  header.tp{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:18px 0;overflow:hidden}
+  header.tp .row1{display:flex;justify-content:space-between;align-items:center;background:var(--accent-soft);padding:10px 16px;font-weight:600;gap:12px;flex-wrap:wrap}
+  header.tp .row1 .n{background:var(--accent);color:#fff;padding:2px 14px;border-radius:6px;font-size:1.3rem;font-weight:800}
+  header.tp h1{margin:0;padding:12px 16px 4px;font-size:1.6rem;text-align:center;letter-spacing:.04em}
+  header.tp .row3{display:grid;grid-template-columns:1fr 2fr;gap:0;border-top:1px solid var(--line);margin-top:8px}
+  header.tp .row3>div{padding:10px 16px}
+  header.tp .row3>div:first-child{border-right:1px solid var(--line);font-weight:600}
+  header.tp .row3 em{color:var(--muted)}
+  @media (max-width:640px){header.tp .row3{grid-template-columns:1fr}header.tp .row3>div:first-child{border-right:0;border-bottom:1px solid var(--line)}}
+
+  .intro{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px}
+  .intro .problem{font-weight:700;margin:.6em 0 0}
+
+  /* Documents */
+  .doc{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:var(--radius);margin:14px 0;overflow:hidden}
+  .doc h3{margin:0;padding:8px 16px;font-size:1rem;background:var(--accent-soft)}
+  .doc .body{padding:12px 16px}
+  .doc p{margin:.4em 0}
+  table.data{border-collapse:collapse;margin:8px 0;max-width:100%}
+  table.data th,table.data td{border:1px solid var(--line);padding:6px 12px;text-align:center}
+  table.data th{background:#f0f3f7}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:50%;border:1px solid #6b7480;vertical-align:-1px;margin-right:6px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+  @media (max-width:640px){.cols{grid-template-columns:1fr}}
+  .cols ul{margin:.2em 0;padding-left:1.2em}
+  figure.schema{margin:12px 0 4px;text-align:center}
+  figure.schema svg{width:100%;max-width:640px;height:auto}
+  figure.schema figcaption{color:var(--muted);font-size:.9rem;margin-top:2px}
+  .note{background:#f7f9fc;border:1px solid var(--line);border-left:4px solid #7fa6d1;border-radius:8px;padding:8px 14px;margin:10px 0 2px}
+  .order{display:flex;gap:22px;flex-wrap:wrap;font-weight:600;margin:.4em 0 .2em}
+
+  /* Sections de questions */
+  section.part{margin-top:30px}
+  section.part>h2{font-size:1.2rem;margin:0 0 10px;padding:8px 14px;background:var(--accent);color:#fff;border-radius:var(--radius)}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:12px 0}
+  .q h3{margin:0 0 6px;font-size:1.05rem;color:var(--accent)}
+  .q p{margin:.4em 0}
+  .field{margin:10px 0 2px}
+  .field>label{display:block;font-weight:600;margin-bottom:3px}
+  input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);padding:8px 10px;border:1px solid #aab4c1;border-radius:8px;background:#fff}
+  textarea{min-height:5.2em;resize:vertical}
+  input.eq,textarea.eq{font-family:"Cambria Math","Segoe UI Symbol","Segoe UI",system-ui,sans-serif;font-size:1.05rem}
+  .hint{color:var(--muted);font-size:.92rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}}
+  .eqbox{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:8px 0;text-align:center;font-size:1.05rem}
+  .eqbox small{color:var(--muted)}
+  .safety{background:var(--warn-bg);border:2px solid #e29a63;color:#7a2f00;border-radius:var(--radius);padding:10px 16px;font-weight:700;margin:10px 0}
+  .data-box{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:8px 18px;margin:10px 0}
+  .data-box ul{margin:.3em 0;padding-left:1.2em}
+  ol.steps{margin:.4em 0;padding-left:1.4em}
+
+  /* Tableaux de saisie */
+  .tablewrap{overflow-x:auto;margin:8px 0}
+  table.in{border-collapse:collapse;width:100%;min-width:560px}
+  table.in th,table.in td{border:1px solid #98a3b1;padding:6px 8px;vertical-align:middle}
+  table.in th{background:#eef2f7;text-align:center}
+  table.in td.rowh{font-weight:600;background:#f7f9fc;text-align:center;white-space:nowrap}
+  table.in td.diag{background:#e4e8ee}
+  table.in td.fixed{text-align:center;font-weight:600;background:#f7f9fc}
+  table.in td input,table.in td select{padding:6px 8px}
+  table.in .ctr{text-align:center}
+  .tr-title{font-weight:700}
+
+  dialog.confirm{border:0;border-radius:12px;padding:0;max-width:440px;width:calc(100% - 32px);box-shadow:0 10px 40px rgba(0,0,0,.35);color:var(--ink)}
+  dialog.confirm::backdrop{background:rgba(20,30,45,.55)}
+  dialog.confirm .in{padding:20px 22px}
+  dialog.confirm h2{margin:0 0 8px;font-size:1.15rem}
+  dialog.confirm p{margin:.3em 0;white-space:pre-line}
+  dialog.confirm .act{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  footer.end{margin-top:28px;text-align:center;color:var(--muted);font-size:.92rem}
+  sup,sub{line-height:0}
+  #bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--err-bg);color:var(--err);border-bottom:2px solid var(--err);border-left:8px solid var(--err);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  #bandeau.on{display:flex}
+  #bandeau .ico{font-size:26px;line-height:1.1}
+  #bandeau .txt{flex:1}
+  #bandeau b{font-weight:700}
+  #bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+  #bandeau button:hover{background:transparent}
+  #poste.manquant{border:3px solid var(--err);background:var(--err-bg)}
+
+  /* Spécifique à ce TP */
+  .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.3}
+  .frac>span:first-child{border-bottom:1.5px solid var(--ink);padding:0 6px}
+  .frac>span:last-child{padding:0 6px}
+  .safety{display:flex;gap:16px;align-items:center}
+  .safety .picto{flex:0 0 auto;width:min(250px,38%);height:auto}
+  .safety p{margin:0}
+  @media (max-width:640px){.safety{flex-direction:column;align-items:flex-start}.safety .picto{width:min(250px,100%)}}
+  table.in td.fixed{white-space:nowrap}
+  .poste{flex-wrap:wrap}
+  .groupe{color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
+
+<div class="topbar" role="banner">
+  <div class="topbar-in">
+    <span class="toptitle">Échelle de teintes</span>
+    <div class="poste">
+      <label for="numtp">Numéro de TP</label>
+      <input id="numtp" type="text" inputmode="numeric" maxlength="2" autocomplete="off">
+    </div>
+    <div class="poste">
+      <label for="poste">Numéro de poste</label>
+      <input id="poste" type="text" maxlength="4" autocomplete="off" aria-describedby="posteHelp">
+      <span class="groupe">(Suivi de A ou B selon le groupe)</span>
+    </div>
+    <div class="btns">
+      <button type="button" class="primary" id="btnSave" title="Enregistre vos réponses dans un fichier JSON">Enregistrer</button>
+      <button type="button" id="btnImport" title="Recharge un fichier enregistré lors d'une séance précédente">Importer mes réponses d'un jour précédent</button>
+      <button type="button" class="danger" id="btnClear" title="Efface toutes les réponses saisies">Effacer mes réponses</button>
+    </div>
+    <span id="etat" role="status"></span>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+</div>
+<div id="msg" role="status" aria-live="polite" title="Cliquer pour fermer le message"></div>
+<button type="button" class="primary fab" id="btnSaveFab" title="Enregistre vos réponses dans un fichier JSON">Enregistrer</button>
+<div class="palette" aria-label="Aide à la saisie">
+  <div class="palette-in">
+    <span class="lbl" title="Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer">Insérer dans la réponse :</span>
+    <button type="button" data-ins="→" title="Flèche de réaction">→</button>
+    <button type="button" data-ins="⇌" title="Double flèche">⇌</button>
+    <button type="button" data-ins="e⁻" title="Électron">e⁻</button>
+    <button type="button" data-ins="¹" title="Exposant 1">¹</button>
+    <button type="button" data-ins="⁺" title="Exposant +">⁺</button>
+    <button type="button" data-ins="⁻" title="Exposant −">⁻</button>
+    <button type="button" data-ins="²⁺" title="Exposant 2+">²⁺</button>
+    <button type="button" data-ins="²⁻" title="Exposant 2−">²⁻</button>
+    <button type="button" data-ins="³⁺" title="Exposant 3+">³⁺</button>
+    <button type="button" data-ins="₂" title="Indice 2">₂</button>
+    <button type="button" data-ins="₃" title="Indice 3">₃</button>
+    <button type="button" data-ins="₄" title="Indice 4">₄</button>
+    <button type="button" data-ins="(aq)">(aq)</button>
+    <button type="button" data-ins="(s)">(s)</button>
+    <button type="button" data-ins="(ℓ)">(ℓ)</button>
+    <button type="button" data-ins="(g)">(g)</button>
+  </div>
+</div>
+
+<dialog class="confirm" id="dlg" aria-labelledby="dlgTitle">
+  <div class="in">
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgText"></p>
+    <div class="act">
+      <button type="button" id="dlgCancel">Annuler</button>
+      <button type="button" class="danger" id="dlgOk"></button>
+    </div>
+  </div>
+</dialog>
+
+<div class="wrap">
+<p id="posteHelp" class="hint" style="margin:10px 2px 0">Renseignez le numéro de TP et votre numéro de poste en haut de la page. Le numéro de poste est obligatoire pour enregistrer <em>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</em> ; le numéro de TP est facultatif.</p>
+
+<header class="tp">
+  <div class="row1"><span>DÉTERMINATION DE LA CONCENTRATION D’UNE SOLUTION</span></div>
+  <h1>L’ÉCHELLE DE TEINTES</h1>
+</header>
+
+<div class="intro">
+  <p>La manipulation consiste à préparer, par dilution, cinq solutions filles de façon à réaliser une <strong>échelle de teintes</strong>, puis à l’exploiter pour déterminer une concentration inconnue.</p>
+</div>
+
+<!-- ===================== PARTIE 1 ===================== -->
+<section class="part" id="partie1">
+  <h2>Travail à effectuer</h2>
+
+  <div class="safety">
+    <img class="picto" alt="Pictogrammes de danger : comburant, corrosif, point d’exclamation, danger pour l’environnement" src="data:image/png;base64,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">
+    <p>On dispose d’une solution aqueuse mère de permanganate de potassium. Cette espèce chimique possédant une certaine dangerosité (voir pictogrammes ci-contre), on manipulera <u>obligatoirement</u> muni de <strong>blouse, gants et lunettes de protection</strong>.</p>
+  </div>
+
+  <div class="q">
+    <h3>1. Calculs de dilution</h3>
+    <p>En réalisant les calculs nécessaires, compléter la première colonne du tableau suivant, sachant que la concentration massique de la solution mère à diluer est égale à <strong>c<sub>m</sub> = 0,25 g.L<sup>−1</sup></strong>.</p>
+    <div class="eqbox">
+      <strong>Rappel</strong> : facteur de dilution
+      &nbsp; F =
+      <span class="frac"><span>V<sub>f</sub></span><span>V<sub>m</sub></span></span>
+      &nbsp; et &nbsp; c<sub>f</sub> =
+      <span class="frac"><span>c<sub>m</sub></span><span>F</span></span>
+    </div>
+
+    <div class="tablewrap">
+    <table class="in" id="tabDilution">
+      <tr><th scope="col">Solution fille</th><th scope="col">S<sub>f1</sub></th><th scope="col">S<sub>f2</sub></th><th scope="col">S<sub>f3</sub></th><th scope="col">S<sub>f4</sub></th><th scope="col">S<sub>f5</sub></th></tr>
+      <tr><td class="rowh">Volume V<sub>m</sub> (mL)</td><td class="fixed">1,0</td><td class="fixed">2,0</td><td class="fixed">4,0</td><td class="fixed">6,0</td><td class="fixed">8,0</td></tr>
+      <tr><td class="rowh">Volume V<sub>f</sub> (mL)</td><td class="fixed">10,0</td><td class="fixed">10,0</td><td class="fixed">10,0</td><td class="fixed">10,0</td><td class="fixed">10,0</td></tr>
+      <tr><td class="rowh">Facteur de dilution F</td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_F_Sf1" data-label="Tableau : facteur de dilution F de Sf1" aria-label="Facteur de dilution F de Sf1" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_F_Sf2" data-label="Tableau : facteur de dilution F de Sf2" aria-label="Facteur de dilution F de Sf2" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_F_Sf3" data-label="Tableau : facteur de dilution F de Sf3" aria-label="Facteur de dilution F de Sf3" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_F_Sf4" data-label="Tableau : facteur de dilution F de Sf4" aria-label="Facteur de dilution F de Sf4" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_F_Sf5" data-label="Tableau : facteur de dilution F de Sf5" aria-label="Facteur de dilution F de Sf5" autocomplete="off"></td></tr>
+      <tr><td class="rowh">Concentration massique c<sub>f</sub> (g.L<sup>−1</sup>)</td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_cf_Sf1" data-label="Tableau : concentration massique cf de Sf1 (g/L)" aria-label="Concentration massique cf de Sf1" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_cf_Sf2" data-label="Tableau : concentration massique cf de Sf2 (g/L)" aria-label="Concentration massique cf de Sf2" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_cf_Sf3" data-label="Tableau : concentration massique cf de Sf3 (g/L)" aria-label="Concentration massique cf de Sf3" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_cf_Sf4" data-label="Tableau : concentration massique cf de Sf4 (g/L)" aria-label="Concentration massique cf de Sf4" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_cf_Sf5" data-label="Tableau : concentration massique cf de Sf5 (g/L)" aria-label="Concentration massique cf de Sf5" autocomplete="off"></td></tr>
+      <tr><td class="rowh">Volume V<sub>eau</sub> à ajouter (mL) = V<sub>f</sub> − V<sub>m</sub></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_Veau_Sf1" data-label="Tableau : volume d’eau à ajouter pour Sf1 (mL)" aria-label="Volume d’eau à ajouter pour Sf1" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_Veau_Sf2" data-label="Tableau : volume d’eau à ajouter pour Sf2 (mL)" aria-label="Volume d’eau à ajouter pour Sf2" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_Veau_Sf3" data-label="Tableau : volume d’eau à ajouter pour Sf3 (mL)" aria-label="Volume d’eau à ajouter pour Sf3" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_Veau_Sf4" data-label="Tableau : volume d’eau à ajouter pour Sf4 (mL)" aria-label="Volume d’eau à ajouter pour Sf4" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_Veau_Sf5" data-label="Tableau : volume d’eau à ajouter pour Sf5 (mL)" aria-label="Volume d’eau à ajouter pour Sf5" autocomplete="off"></td></tr>
+    </table>
+    </div>
+
+    <p>Rédiger les calculs pour la <strong>première colonne</strong> (S<sub>f1</sub>).</p>
+    <div class="field"><label for="q1_calculs" class="hint">Calculs pour S<sub>f1</sub></label>
+      <textarea id="q1_calculs" data-id="q1_calculs" data-label="Calculs rédigés pour la première colonne (Sf1) : F, cf et Veau"></textarea></div>
+    <p class="hint">Pour les autres colonnes, effectuer les calculs sans les rédiger et noter les résultats dans le tableau.</p>
+  </div>
+</section>
+
+<!-- ===================== PARTIE 2 ===================== -->
+<section class="part" id="partie2">
+  <h2>Réalisation du protocole</h2>
+  <div class="q">
+    <ol class="steps">
+      <li>Préparer l’échelle de teintes en versant, à l’aide de la <strong>burette</strong>, les volumes V<sub>m</sub> de solution mère du tableau dans les tubes à essai.</li>
+      <li>Une fois les tubes remplis de la bonne quantité de solution mère, ajouter la quantité d’eau calculée V<sub>eau</sub> pour chaque tube, à l’aide de la <strong>seconde burette</strong>.</li>
+    </ol>
+    <div class="note"><strong>Consigne :</strong> ne pas sortir les tubes du portoir. On les glissera sous le robinet de la burette en déplaçant le portoir.</div>
+  </div>
+</section>
+
+<!-- ===================== PARTIE 3 ===================== -->
+<section class="part" id="partie3">
+  <h2>Validation de vos expériences</h2>
+
+  <div class="q">
+    <h3>2. Estimer une concentration inconnue</h3>
+    <p>On dispose d’une solution S de concentration inconnue. Proposer une méthode permettant, à l’aide de l’échelle de teintes précédente, d’estimer la valeur, ou de déterminer un encadrement, de la concentration de cette solution.</p>
+    <div class="field"><label for="q2_methode" class="hint">Méthode proposée</label>
+      <textarea id="q2_methode" data-id="q2_methode" data-label="Méthode permettant d’estimer ou d’encadrer la concentration de la solution S avec l’échelle de teintes"></textarea></div>
+  </div>
+
+  <div class="q">
+    <h3>3. Dangers du permanganate de potassium</h3>
+    <p>En tapant « permanganate de potassium wikipedia » dans un moteur de recherche, expliciter les dangers de cette espèce chimique.</p>
+    <div class="field"><label for="q3_dangers" class="hint">Dangers du permanganate de potassium</label>
+      <textarea id="q3_dangers" data-id="q3_dangers" data-label="Dangers du permanganate de potassium (recherche sur Wikipédia)"></textarea></div>
+  </div>
+</section>
+
+<footer class="end">
+  Pensez à cliquer sur <strong>Enregistrer</strong> avant de fermer la page.
+</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Identifiant interne (non affiché) : sert à l'import, pas le numéro de TP saisi. */
+  var TP_ID = 'echelle-de-teintes-dilution';
+  var VERSION = 1;
+
+  var posteInput = document.getElementById('poste');
+  var tpInput = document.getElementById('numtp');
+  var msgBox = document.getElementById('msg');
+  var fileInput = document.getElementById('fileInput');
+  var fields = Array.prototype.slice.call(document.querySelectorAll('[data-id]'));
+  var byId = {};
+  fields.forEach(function (el) { byId[el.getAttribute('data-id')] = el; });
+
+  /* ---------- Messages ---------- */
+  var msgTimer = null;
+  function showMsg(text, kind, sticky) {
+    msgBox.innerHTML = '';
+    var d = document.createElement('div');
+    d.className = 'm ' + (kind || 'info');
+    /* Les passages encadrés par § sont affichés en italique. */
+    String(text).split('§').forEach(function (part, i) {
+      if (part === '') return;
+      if (i % 2) { var em = document.createElement('em'); em.textContent = part; d.appendChild(em); }
+      else d.appendChild(document.createTextNode(part));
+    });
+    msgBox.appendChild(d);
+    clearTimeout(msgTimer);
+    if (!sticky) msgTimer = setTimeout(function () { msgBox.innerHTML = ''; }, 9000);
+  }
+
+  /* ---------- Boîte de confirmation ---------- */
+  var dlg = document.getElementById('dlg');
+  function askConfirm(title, text, okLabel) {
+    return new Promise(function (resolve) {
+      if (!dlg || typeof dlg.showModal !== 'function') {
+        resolve(window.confirm(title + '\n\n' + text)); return;
+      }
+      document.getElementById('dlgTitle').textContent = title;
+      document.getElementById('dlgText').textContent = text;
+      var ok = document.getElementById('dlgOk'), cancel = document.getElementById('dlgCancel');
+      ok.textContent = okLabel;
+      function done(v) {
+        ok.removeEventListener('click', onOk); cancel.removeEventListener('click', onCancel);
+        dlg.removeEventListener('cancel', onCancel);
+        if (dlg.open) dlg.close();
+        resolve(v);
+      }
+      function onOk() { done(true); }
+      function onCancel(e) { if (e && e.preventDefault) e.preventDefault(); done(false); }
+      ok.addEventListener('click', onOk); cancel.addEventListener('click', onCancel);
+      dlg.addEventListener('cancel', onCancel);
+      dlg.showModal();
+      cancel.focus();
+    });
+  }
+
+  msgBox.addEventListener('click', function () { clearTimeout(msgTimer); msgBox.innerHTML = ''; });
+
+  /* ---------- Numéro de TP et numéro de poste ---------- */
+  var bandeau = document.getElementById('bandeau');
+  function cacherBandeau() { bandeau.classList.remove('on'); posteInput.classList.remove('manquant'); }
+  document.getElementById('bandeauFermer').addEventListener('click', cacherBandeau);
+  tpInput.addEventListener('input', function () {
+    tpInput.value = tpInput.value.replace(/[^0-9A-Za-z\-]/g, '').slice(0, 2);
+  });
+  /* Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules */
+  posteInput.addEventListener('input', function () {
+    posteInput.value = posteInput.value.toUpperCase().replace(/[^0-9A-Z]/g, '').match(/^(\d+[A-Z]?)?/)[0].slice(0, 4);
+    if (posteInput.value) cacherBandeau();
+  });
+
+  /* ---------- Avertissement avant de quitter ---------- */
+  /* Indicateur + avertissement du navigateur (rechargement, fermeture) tant que des réponses ne sont pas enregistrées. */
+  var dirty = false;
+  var etat = document.getElementById('etat');
+  function markDirty() {
+    dirty = true;
+    etat.textContent = '⚠ Modifications non enregistrées';
+    if (msgBox.querySelector('.m.ok')) msgBox.innerHTML = '';
+  }
+  function setClean() { dirty = false; etat.textContent = ''; }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches('[data-id],#poste,#numtp')) markDirty();
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* ---------- Date/heure Europe/Paris (ISO 8601) ---------- */
+  function parisStamp(date) {
+    var fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+    var p = {};
+    fmt.formatToParts(date).forEach(function (x) { p[x.type] = x.value; });
+    var hour = String(parseInt(p.hour, 10) % 24).padStart(2, '0');
+    var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +hour, +p.minute, +p.second);
+    var offMin = Math.round((asUTC - Math.floor(date.getTime() / 1000) * 1000) / 60000);
+    var sign = offMin >= 0 ? '+' : '-';
+    var abs = Math.abs(offMin);
+    var off = sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+    return {
+      iso: p.year + '-' + p.month + '-' + p.day + 'T' + hour + ':' + p.minute + ':' + p.second + off,
+      file: p.year + '-' + p.month + '-' + p.day + '_' + hour + p.minute
+    };
+  }
+
+  /* ---------- Collecte / application des réponses ---------- */
+  function collect() {
+    return fields.map(function (el) {
+      return { id: el.getAttribute('data-id'), intitule: el.getAttribute('data-label') || '', reponse: el.value };
+    });
+  }
+  function hasAnswers() {
+    return fields.some(function (el) { return el.value.trim() !== ''; });
+  }
+  function applyAnswers(list) {
+    fields.forEach(function (el) { el.value = ''; });
+    list.forEach(function (r) {
+      var el = byId[r.id];
+      if (el && typeof r.reponse === 'string') {
+        if (el.tagName === 'SELECT') {
+          var ok = Array.prototype.some.call(el.options, function (o) { return o.value === r.reponse || o.text === r.reponse; });
+          el.value = ok ? r.reponse : '';
+        } else {
+          el.value = r.reponse;
+        }
+      }
+    });
+  }
+
+  /* ---------- Enregistrer ---------- */
+  function downloadFallback(text, name) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+
+  async function doSave() {
+    var poste = posteInput.value.trim();
+    if (!poste) {
+      msgBox.innerHTML = '';
+      bandeau.classList.add('on');
+      posteInput.classList.add('manquant');
+      posteInput.focus({ preventScroll: true });
+      return;
+    }
+    cacherBandeau();
+    var st = parisStamp(new Date());
+    var numTP = tpInput.value.trim();
+    var payload = {
+      identifiant_tp: TP_ID,
+      version: VERSION,
+      numero_tp: numTP,
+      numero_poste: poste,
+      date_heure: st.iso,
+      reponses: collect()
+    };
+    var text = JSON.stringify(payload, null, 2);
+    var name = (numTP ? 'TP_' + numTP + '_' : '') + 'poste' + poste + '_' + st.file + '.json';
+
+    if (window.showSaveFilePicker) {
+      try {
+        var handle = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [{ description: 'Fichier JSON', accept: { 'application/json': ['.json'] } }]
+        });
+        var w = await handle.createWritable();
+        await w.write(text);
+        await w.close();
+        setClean();
+        showMsg('Réponses enregistrées dans « ' + handle.name + ' ».', 'ok');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') { showMsg('Enregistrement annulé.', 'info'); return; }
+        /* autre erreur : on bascule sur le téléchargement classique */
+      }
+    }
+    try {
+      downloadFallback(text, name);
+      setClean();
+      showMsg('Réponses enregistrées : le fichier « ' + name + ' » a été téléchargé (dossier Téléchargements).', 'ok');
+    } catch (e) {
+      showMsg('L’enregistrement a échoué. Prévenez votre professeur.', 'err', true);
+    }
+  }
+  document.getElementById('btnSave').addEventListener('click', doSave);
+  document.getElementById('btnSaveFab').addEventListener('click', doSave);
+
+
+
+  /* ---------- Importer ---------- */
+  document.getElementById('btnImport').addEventListener('click', function () {
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onerror = function () { showMsg('Impossible de lire ce fichier.', 'err', true); };
+    reader.onload = async function () {
+      var data;
+      try { data = JSON.parse(String(reader.result)); }
+      catch (e) { showMsg('Ce fichier n’est pas un fichier JSON valide : import annulé.', 'err', true); return; }
+
+      if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.reponses) || !data.identifiant_tp) {
+        showMsg('Ce fichier n’a pas été produit par le bouton « Enregistrer » d’un TP : import annulé.', 'err', true);
+        return;
+      }
+      if (data.identifiant_tp !== TP_ID) {
+        showMsg('Ce fichier correspond à un autre TP : il ne peut pas être chargé dans celui-ci. Import annulé.', 'err', true);
+        return;
+      }
+      if (data.version !== VERSION) {
+        showMsg('Ce fichier a été enregistré avec une autre version de ce TP : il ne peut pas être chargé ici. Import annulé.', 'err', true);
+        return;
+      }
+      if (hasAnswers()) {
+        var ok = await askConfirm('Remplacer vos réponses ?', 'Des réponses sont déjà saisies dans cette page. Les remplacer par celles du fichier « ' + file.name + ' » ?\nLes réponses actuelles seront perdues.', 'Remplacer');
+        if (!ok) { showMsg('Import annulé : vos réponses actuelles sont conservées.', 'info'); return; }
+      }
+      applyAnswers(data.reponses);
+      setClean();
+      showMsg('Réponses importées depuis « ' + file.name + ' ». Le numéro de TP et le numéro de poste n’ont pas été modifiés : vérifiez qu’ils sont corrects.', 'ok');
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- Effacer ---------- */
+  document.getElementById('btnClear').addEventListener('click', async function () {
+    var ok = await askConfirm('Effacer toutes vos réponses ?', 'Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer');
+    if (!ok) { showMsg('Effacement annulé : vos réponses sont conservées.', 'info'); return; }
+    fields.forEach(function (el) { el.value = ''; });
+    setClean();
+    showMsg('Toutes les réponses ont été effacées.', 'ok');
+  });
+
+  /* ---------- Aide à la saisie ---------- */
+  var lastField = null;
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.hasAttribute && t.hasAttribute('data-id')) lastField = (t.tagName === 'TEXTAREA') ? t : null; /* palette : zones de texte uniquement, jamais les cases du tableau */
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.palette button[data-ins]'), function (b) {
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () {
+      var el = lastField;
+      if (!el) { showMsg('Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer.', 'info'); return; }
+      var s = b.getAttribute('data-ins');
+      var a = el.selectionStart, z = el.selectionEnd;
+      if (typeof a !== 'number') { a = z = el.value.length; }
+      el.value = el.value.slice(0, a) + s + el.value.slice(z);
+      var pos = a + s.length;
+      el.focus();
+      try { el.setSelectionRange(pos, pos); } catch (e) { /* ignoré */ }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+})();
+</script>
+</body>
+</html>
