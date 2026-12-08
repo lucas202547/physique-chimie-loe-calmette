@@ -179,6 +179,8 @@ footer{padding:1.2rem 1.5rem;color:var(--texte-3);font-size:13.5px;text-align:ce
     <label><span>Position de M<sub>i</sub></span> <input type="range" id="s2-pos" min="0" max="100" value="22"></label>
     <label><span>Écart entre points voisins</span> <input type="range" id="s2-h" min="1" max="100" value="85"></label>
     <label><input type="checkbox" id="s2-o" checked> <span>Afficher la sécante M<sub>i</sub>M<sub>i+1</sub></span></label>
+    <button type="button" class="btn sec" id="s2-vbtn" aria-pressed="false">Masquer le vecteur vitesse</button>
+    <button type="button" class="btn sec" id="s2-tbtn" aria-pressed="false">Masquer la tangente</button>
   </div>
   <div class="schema"><svg id="s2-svg" viewBox="0 0 640 360" role="img" aria-label="Sécante et tangente"></svg></div>
   <div class="legend">
@@ -208,6 +210,8 @@ footer{padding:1.2rem 1.5rem;color:var(--texte-3);font-size:13.5px;text-align:ce
     <label><span>Position de M<sub>i</sub></span> <input type="range" id="s2b-pos" min="0" max="100" value="22"></label>
     <label><span>Écart entre points voisins</span> <input type="range" id="s2b-h" min="1" max="100" value="85"></label>
     <label><input type="checkbox" id="s2b-o" checked> <span>Afficher la sécante M<sub>i−1</sub>M<sub>i+1</sub></span></label>
+    <button type="button" class="btn sec" id="s2b-vbtn" aria-pressed="false">Masquer le vecteur vitesse</button>
+    <button type="button" class="btn sec" id="s2b-tbtn" aria-pressed="false">Masquer la tangente</button>
   </div>
   <div class="schema"><svg id="s2b-svg" viewBox="0 0 640 360" role="img" aria-label="Sécante qui encadre le point et tangente"></svg></div>
   <div class="legend">
@@ -540,6 +544,8 @@ const CURVES = {
     P:u => ({x:40 + 560 * u, y:185 - 100 * Math.sin(3 * Math.PI * u)}),
     D:u => ({x:560, y:-300 * Math.PI * Math.cos(3 * Math.PI * u)})}
 };
+const vHidden = {s2:false, s2b:false};   // vecteur vitesse masqué ?
+const tHidden = {s2:false, s2b:false};   // tangente masquée ?
 function renderSec(pre, mode){
   const c = CURVES[$('#' + pre + '-curve').value];
   const pos = +$('#' + pre + '-pos').value / 100, hv = +$('#' + pre + '-h').value / 100, one = $('#' + pre + '-o').checked;
@@ -560,10 +566,18 @@ function renderSec(pre, mode){
     if (c.closed){ const n = Math.floor(span / h), K = Math.min(KM, Math.floor((n - 1) / 2)); for (let k = -K; k <= K; k++) kk.push(k); }
     else { const kd = Math.min(KM, Math.floor((u - c.u0) / h + 1e-9)), ku = Math.min(KM, Math.floor((c.u1 - u) / h + 1e-9)); for (let k = -kd; k <= ku; k++) kk.push(k); }
     kk.forEach(k => { if (k === 0) return; const q = c.P(u + k * h); s += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="4" fill="' + COL.noir + '"/>'; }); }
-  s += '<line x1="' + (M.x - tx * 170) + '" y1="' + (M.y - ty * 170) + '" x2="' + (M.x + tx * 170) + '" y2="' + (M.y + ty * 170) + '" stroke="' + COL.vert + '" stroke-width="2" stroke-dasharray="7 5"/>';
+  if (!tHidden[pre]) s += '<line x1="' + (M.x - tx * 170) + '" y1="' + (M.y - ty * 170) + '" x2="' + (M.x + tx * 170) + '" y2="' + (M.y + ty * 170) + '" stroke="' + COL.vert + '" stroke-width="2" stroke-dasharray="7 5"/>';
   if (one) s += '<line x1="' + (P0.x - s1.sx * 40) + '" y1="' + (P0.y - s1.sy * 40) + '" x2="' + (B.x + s1.sx * 60) + '" y2="' + (B.y + s1.sy * 60) + '" stroke="' + COL.orange + '" stroke-width="2.6"/>';
-  s += arrow(M.x, M.y, M.x + tx * 85, M.y + ty * 85, COL.vert, 2.4, 12);
-  s += vecLabel(M.x + tx * 85 + 8, M.y + ty * 85 - 8, 'v', 'i', COL.vert, 17);
+  if (!vHidden[pre]){
+    s += arrow(M.x, M.y, M.x + tx * 85, M.y + ty * 85, COL.vert, 2.4, 12);
+    s += vecLabel(M.x + tx * 85 + 8, M.y + ty * 85 - 8, 'v', 'i', COL.vert, 17);
+  }
+  const vb = $('#' + pre + '-vbtn');
+  vb.textContent = vHidden[pre] ? 'Afficher le vecteur vitesse' : 'Masquer le vecteur vitesse';
+  vb.setAttribute('aria-pressed', vHidden[pre] ? 'true' : 'false');
+  const tb = $('#' + pre + '-tbtn');
+  tb.textContent = tHidden[pre] ? 'Afficher la tangente' : 'Masquer la tangente';
+  tb.setAttribute('aria-pressed', tHidden[pre] ? 'true' : 'false');
   const pl = [[M, 'i', COL.bleu, 7]];
   if (one){ pl.push([B, 'i+1', COL.orange, 5]); if (enc) pl.push([A, 'i−1', COL.orange, 5]); }
   pl.forEach(q => {
@@ -574,13 +588,15 @@ function renderSec(pre, mode){
   });
   $('#' + pre + '-svg').innerHTML = s;
   const nom = enc ? '(M\u1d62\u208b\u2081M\u1d62\u208a\u2081)' : '(M\u1d62M\u1d62\u208a\u2081)';
-  let txt = one ? 'Angle entre la sécante ' + nom + ' et la tangente : ' + f(s1.ang, 1) + ' °' : 'Aucune sécante affichée : seule la tangente (en pointillés verts) est tracée.';
+  let txt = one ? 'Angle entre la sécante ' + nom + ' et la tangente : ' + f(s1.ang, 1) + ' °' : (tHidden[pre] ? 'Aucune sécante affichée et tangente masquée.' : 'Aucune sécante affichée : seule la tangente (en pointillés verts) est tracée.');
   if (one && s1.ang < 1) txt += ' — la sécante a pratiquement la même direction que la tangente.';
   else if (one && s1.ang > 10) txt += ' — encore loin : rapprochez les points voisins.';
   $('#' + pre + '-read').textContent = txt;
 }
 function renderS2(){ renderSec('s2', 'suivant'); renderSec('s2b', 'encadrant'); }
 ['s2', 's2b'].forEach(pre => ['curve', 'pos', 'h', 'o'].forEach(k => $('#' + pre + '-' + k).addEventListener('input', () => renderSec(pre, pre === 's2' ? 'suivant' : 'encadrant'))));
+['s2', 's2b'].forEach(pre => $('#' + pre + '-vbtn').addEventListener('click', () => { vHidden[pre] = !vHidden[pre]; renderSec(pre, pre === 's2' ? 'suivant' : 'encadrant'); }));
+['s2', 's2b'].forEach(pre => $('#' + pre + '-tbtn').addEventListener('click', () => { tHidden[pre] = !tHidden[pre]; renderSec(pre, pre === 's2' ? 'suivant' : 'encadrant'); }));
 renderS2();
 
 /* Bille dont on coupe le fil */
