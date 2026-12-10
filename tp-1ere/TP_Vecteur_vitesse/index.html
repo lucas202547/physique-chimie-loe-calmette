@@ -63,8 +63,10 @@ table.dist th{background:var(--bleu-clair)}
 .onglets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .onglets button[aria-pressed=true]{background:var(--bleu);color:#fff}
 .rep3{display:grid;grid-template-columns:7.5rem 1fr;gap:6px 10px;align-items:start;margin:6px 0 14px}
-.rep3 textarea{min-height:48px}
-.rep3 label{font-weight:600;padding-top:6px}
+.rep3 .lib{font-weight:600;padding-top:6px}
+.rep3.large{grid-template-columns:minmax(11rem,19rem) 1fr}
+.choix{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:6px}
+.rep3 .choix label{font-weight:400;padding-top:0;cursor:pointer}
 .etat{font-size:.95rem;font-weight:700;color:var(--rouge);align-self:center}
 </style>
 </head>
@@ -119,12 +121,12 @@ table.dist th{background:var(--bleu-clair)}
   <section class="carte" id="partie2">
     <h2>2. Étude de trajectoires courantes</h2>
     <p>Les tracés précédents peuvent être fastidieux : l'outil informatique permet de s'affranchir de ces tracés manuels.</p>
-    <p>Choisissez une trajectoire ci-dessous. La <em>parabole</em> représente la chronophotographie d'un objet lancé obliquement vers le haut. Cliquez sur les divers points de la trajectoire, tous les cinq points environ : le vecteur vitesse se trace automatiquement (un deuxième clic sur le même point le retire). Faites de même pour les trois mouvements rectilignes : MRU (Mouvement Rectiligne Uniforme), MRA (Mouvement Rectiligne Accéléré) et MRR (Mouvement Rectiligne Ralenti).</p>
+    <p>Choisissez une trajectoire ci-dessous. Cliquez sur les divers points de la trajectoire, tous les cinq points environ : le vecteur vitesse se trace automatiquement (un deuxième clic sur le même point le retire). Faites-le pour les trois mouvements rectilignes : MRU (Mouvement Rectiligne Uniforme), MRA (Mouvement Rectiligne Accéléré) et MRR (Mouvement Rectiligne Ralenti), puis pour la <em>parabole</em>, qui représente la chronophotographie d'un objet lancé obliquement vers le haut.</p>
     <div class="onglets" role="group" aria-label="Choix de la trajectoire">
-      <button type="button" data-sim="parabole" aria-pressed="true">Parabole</button>
-      <button type="button" data-sim="mru" aria-pressed="false">MRU</button>
+      <button type="button" data-sim="mru" aria-pressed="true">MRU</button>
       <button type="button" data-sim="mra" aria-pressed="false">MRA</button>
       <button type="button" data-sim="mrr" aria-pressed="false">MRR</button>
+      <button type="button" data-sim="parabole" aria-pressed="false">Parabole</button>
     </div>
     <canvas id="cvSim" width="680" height="360" aria-label="Chronophotographie et vecteurs vitesse"></canvas>
     <div class="ctrl">
@@ -133,32 +135,33 @@ table.dist th{background:var(--bleu-clair)}
     </div>
 
     <div class="question">
-      <p>Dans ces trois derniers cas, donnez les caractéristiques du vecteur vitesse :</p>
-      <ul>
-        <li>Direction : comment est-elle par rapport à la trajectoire ?</li>
-        <li>Sens : comment est-il par rapport au mouvement ?</li>
-        <li>Valeur : est-elle constante, augmente ou diminue-t-elle ?</li>
-      </ul>
-
+      <p>Donnez les caractéristiques du vecteur vitesse :</p>
       <h3 style="margin:14px 0 2px">MRU</h3>
       <div class="rep3">
-        <label for="mru_dir">Direction</label><textarea id="mru_dir" data-qid="q2_mru_direction" data-label="2. MRU – Direction du vecteur vitesse par rapport à la trajectoire"></textarea>
-        <label for="mru_sens">Sens</label><textarea id="mru_sens" data-qid="q2_mru_sens" data-label="2. MRU – Sens du vecteur vitesse par rapport au mouvement"></textarea>
-        <label for="mru_val">Valeur</label><textarea id="mru_val" data-qid="q2_mru_valeur" data-label="2. MRU – Valeur du vecteur vitesse"></textarea>
+        <span class="lib" id="mru_dir_l">Direction</span><div class="choix" role="radiogroup" aria-labelledby="mru_dir_l" data-qid="q2_mru_direction" data-label="2. MRU – Direction du vecteur vitesse par rapport à la trajectoire"><label><input type="radio" name="q2_mru_direction" value="Parallèle à la trajectoire"> Parallèle à la trajectoire</label><label><input type="radio" name="q2_mru_direction" value="Perpendiculaire à la trajectoire"> Perpendiculaire à la trajectoire</label><label><input type="radio" name="q2_mru_direction" value="Incliné d&#39;un angle α"> Incliné d&#39;un angle α</label><label><input type="radio" name="q2_mru_direction" value="Autre"> Autre</label></div>
+        <span class="lib" id="mru_sens_l">Sens</span><div class="choix" role="radiogroup" aria-labelledby="mru_sens_l" data-qid="q2_mru_sens" data-label="2. MRU – Sens du vecteur vitesse par rapport au mouvement"><label><input type="radio" name="q2_mru_sens" value="Le même que le mouvement"> Le même que le mouvement</label><label><input type="radio" name="q2_mru_sens" value="Opposé au mouvement"> Opposé au mouvement</label></div>
+        <span class="lib" id="mru_val_l">Valeur</span><div class="choix" role="radiogroup" aria-labelledby="mru_val_l" data-qid="q2_mru_valeur" data-label="2. MRU – Valeur du vecteur vitesse"><label><input type="radio" name="q2_mru_valeur" value="Constante"> Constante</label><label><input type="radio" name="q2_mru_valeur" value="Augmente"> Augmente</label><label><input type="radio" name="q2_mru_valeur" value="Diminue"> Diminue</label></div>
       </div>
 
       <h3 style="margin:14px 0 2px">MRA</h3>
       <div class="rep3">
-        <label for="mra_dir">Direction</label><textarea id="mra_dir" data-qid="q2_mra_direction" data-label="2. MRA – Direction du vecteur vitesse par rapport à la trajectoire"></textarea>
-        <label for="mra_sens">Sens</label><textarea id="mra_sens" data-qid="q2_mra_sens" data-label="2. MRA – Sens du vecteur vitesse par rapport au mouvement"></textarea>
-        <label for="mra_val">Valeur</label><textarea id="mra_val" data-qid="q2_mra_valeur" data-label="2. MRA – Valeur du vecteur vitesse"></textarea>
+        <span class="lib" id="mra_dir_l">Direction</span><div class="choix" role="radiogroup" aria-labelledby="mra_dir_l" data-qid="q2_mra_direction" data-label="2. MRA – Direction du vecteur vitesse par rapport à la trajectoire"><label><input type="radio" name="q2_mra_direction" value="Parallèle à la trajectoire"> Parallèle à la trajectoire</label><label><input type="radio" name="q2_mra_direction" value="Perpendiculaire à la trajectoire"> Perpendiculaire à la trajectoire</label><label><input type="radio" name="q2_mra_direction" value="Incliné d&#39;un angle α"> Incliné d&#39;un angle α</label><label><input type="radio" name="q2_mra_direction" value="Autre"> Autre</label></div>
+        <span class="lib" id="mra_sens_l">Sens</span><div class="choix" role="radiogroup" aria-labelledby="mra_sens_l" data-qid="q2_mra_sens" data-label="2. MRA – Sens du vecteur vitesse par rapport au mouvement"><label><input type="radio" name="q2_mra_sens" value="Le même que le mouvement"> Le même que le mouvement</label><label><input type="radio" name="q2_mra_sens" value="Opposé au mouvement"> Opposé au mouvement</label></div>
+        <span class="lib" id="mra_val_l">Valeur</span><div class="choix" role="radiogroup" aria-labelledby="mra_val_l" data-qid="q2_mra_valeur" data-label="2. MRA – Valeur du vecteur vitesse"><label><input type="radio" name="q2_mra_valeur" value="Constante"> Constante</label><label><input type="radio" name="q2_mra_valeur" value="Augmente"> Augmente</label><label><input type="radio" name="q2_mra_valeur" value="Diminue"> Diminue</label></div>
       </div>
 
       <h3 style="margin:14px 0 2px">MRR</h3>
       <div class="rep3">
-        <label for="mrr_dir">Direction</label><textarea id="mrr_dir" data-qid="q2_mrr_direction" data-label="2. MRR – Direction du vecteur vitesse par rapport à la trajectoire"></textarea>
-        <label for="mrr_sens">Sens</label><textarea id="mrr_sens" data-qid="q2_mrr_sens" data-label="2. MRR – Sens du vecteur vitesse par rapport au mouvement"></textarea>
-        <label for="mrr_val">Valeur</label><textarea id="mrr_val" data-qid="q2_mrr_valeur" data-label="2. MRR – Valeur du vecteur vitesse"></textarea>
+        <span class="lib" id="mrr_dir_l">Direction</span><div class="choix" role="radiogroup" aria-labelledby="mrr_dir_l" data-qid="q2_mrr_direction" data-label="2. MRR – Direction du vecteur vitesse par rapport à la trajectoire"><label><input type="radio" name="q2_mrr_direction" value="Parallèle à la trajectoire"> Parallèle à la trajectoire</label><label><input type="radio" name="q2_mrr_direction" value="Perpendiculaire à la trajectoire"> Perpendiculaire à la trajectoire</label><label><input type="radio" name="q2_mrr_direction" value="Incliné d&#39;un angle α"> Incliné d&#39;un angle α</label><label><input type="radio" name="q2_mrr_direction" value="Autre"> Autre</label></div>
+        <span class="lib" id="mrr_sens_l">Sens</span><div class="choix" role="radiogroup" aria-labelledby="mrr_sens_l" data-qid="q2_mrr_sens" data-label="2. MRR – Sens du vecteur vitesse par rapport au mouvement"><label><input type="radio" name="q2_mrr_sens" value="Le même que le mouvement"> Le même que le mouvement</label><label><input type="radio" name="q2_mrr_sens" value="Opposé au mouvement"> Opposé au mouvement</label></div>
+        <span class="lib" id="mrr_val_l">Valeur</span><div class="choix" role="radiogroup" aria-labelledby="mrr_val_l" data-qid="q2_mrr_valeur" data-label="2. MRR – Valeur du vecteur vitesse"><label><input type="radio" name="q2_mrr_valeur" value="Constante"> Constante</label><label><input type="radio" name="q2_mrr_valeur" value="Augmente"> Augmente</label><label><input type="radio" name="q2_mrr_valeur" value="Diminue"> Diminue</label></div>
+      </div>
+
+      <h3 style="margin:14px 0 2px">PARABOLE</h3>
+      <div class="rep3">
+        <span class="lib" id="par_dir_l">Direction</span><div class="choix" role="radiogroup" aria-labelledby="par_dir_l" data-qid="q2_parabole_direction" data-label="2. Parabole – Direction du vecteur vitesse"><label><input type="radio" name="q2_parabole_direction" value="est constante"> est constante</label><label><input type="radio" name="q2_parabole_direction" value="varie"> varie</label></div>
+        <span class="lib" id="par_sens_l">Sens</span><div class="choix" role="radiogroup" aria-labelledby="par_sens_l" data-qid="q2_parabole_sens" data-label="2. Parabole – Sens du vecteur vitesse par rapport au mouvement"><label><input type="radio" name="q2_parabole_sens" value="est le même que le mouvement"> est le même que le mouvement</label><label><input type="radio" name="q2_parabole_sens" value="est opposé au mouvement"> est opposé au mouvement</label></div>
+        <span class="lib" id="par_val_l">Valeur</span><div class="choix" role="radiogroup" aria-labelledby="par_val_l" data-qid="q2_parabole_valeur" data-label="2. Parabole – Valeur du vecteur vitesse"><label><input type="radio" name="q2_parabole_valeur" value="est constante"> est constante</label><label><input type="radio" name="q2_parabole_valeur" value="varie"> varie</label></div>
       </div>
     </div>
   </section>
@@ -178,7 +181,7 @@ table.dist th{background:var(--bleu-clair)}
 
 /* ---------- Identité de l'appli (non visible par l'élève) ---------- */
 var TP_ID = 'AE17_vecteur_vitesse';
-var TP_VERSION = '1.0';
+var TP_VERSION = '1.2';
 
 function fr(x, d){ return x.toFixed(d).replace('.', ','); }
 
@@ -200,7 +203,7 @@ Object.keys(SIMS).forEach(function(k){
   s.vit = [];
   for(var j=0;j<s.n-1;j++) s.vit.push([ (s.pts[j+1][0]-s.pts[j][0])/s.dt, (s.pts[j+1][1]-s.pts[j][1])/s.dt ]);
 });
-var simCourante = 'parabole';
+var simCourante = 'mru';
 var vecteurs = { parabole:{}, mru:{}, mra:{}, mrr:{} };
 var cvS = document.getElementById('cvSim');
 var infoSim = document.getElementById('infoSim');
@@ -236,7 +239,15 @@ function dessinerSim(){
     ctx.strokeStyle = '#1d4e89'; ctx.fillStyle = '#1d4e89'; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(b[0],b[1]);
-    ctx.lineTo(b[0]-9*Math.cos(ang-.4), b[1]-9*Math.sin(ang-.4)); ctx.lineTo(b[0]-9*Math.cos(ang+.4), b[1]-9*Math.sin(ang+.4)); ctx.closePath(); ctx.fill();
+    ctx.lineTo(b[0]-17*Math.cos(ang-.38), b[1]-17*Math.sin(ang-.38)); ctx.lineTo(b[0]-17*Math.cos(ang+.38), b[1]-17*Math.sin(ang+.38)); ctx.closePath(); ctx.fill();
+    /* nom du vecteur : v avec une flèche, placé du côté « haut » du segment */
+    var nx = -Math.sin(ang), ny = Math.cos(ang); if(ny > 0){ nx = -nx; ny = -ny; }
+    var lx = (a[0]+b[0])/2 + nx*18, ly = (a[1]+b[1])/2 + ny*18;
+    ctx.font = 'italic 700 18px "Times New Roman",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('v', lx, ly+4);
+    ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(lx-6, ly-9); ctx.lineTo(lx+6, ly-9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx+7.5, ly-9); ctx.lineTo(lx+2.5, ly-12.5); ctx.lineTo(lx+2.5, ly-5.5); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 2.2;
   });
   /* légende d'échelle */
   var L = geo.bar*geo.ech, bx = 18, by = H-18;
@@ -297,7 +308,8 @@ function champs(){ return Array.prototype.slice.call(document.querySelectorAll('
 function collecter(){
   var rep = [];
   champs().forEach(function(el){
-    var v = el.value;
+    var v;
+    if(el.classList.contains('choix')){ var c = el.querySelector('input:checked'); v = c ? c.value : ''; } else { v = el.value; }
     rep.push({ id: el.getAttribute('data-qid'), intitule: el.getAttribute('data-label'), valeur: v });
   });
   return rep;
@@ -315,7 +327,11 @@ function aDesReponses(){
 function appliquer(rep){
   var m = {};
   rep.forEach(function(r){ if(r && r.id) m[r.id] = r.valeur; });
-  champs().forEach(function(el){ var v = m[el.getAttribute('data-qid')]; el.value = (typeof v === 'string') ? v : ''; });
+  champs().forEach(function(el){
+    var v = m[el.getAttribute('data-qid')]; v = (typeof v === 'string') ? v : '';
+    if(el.classList.contains('choix')){ Array.prototype.forEach.call(el.querySelectorAll('input'), function(r){ r.checked = (r.value === v); }); }
+    else { el.value = v; }
+  });
 }
 function toutEffacer(){ appliquer([]); }
 
