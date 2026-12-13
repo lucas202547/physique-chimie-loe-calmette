@@ -15,7 +15,7 @@
   html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
   a{color:var(--accent)}
-  .wrap{max-width:980px;margin:0 auto;padding:0 16px 120px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 90px}
 
   /* Barre du haut */
   .topbar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.05)}
@@ -40,13 +40,9 @@
   #msg .m.err{background:var(--err-bg);color:var(--err);border-color:#eba3a9}
   #msg .m.info{background:var(--accent-soft);color:#08407a;border-color:#a9c9ec}
 
-  /* Palette de saisie */
+  /* Bouton Enregistrer flottant */
   .fab{position:fixed;right:16px;bottom:16px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.3);padding:10px 20px;border-radius:999px}
-  .palette{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#fffbea;border-top:1px solid #ecdc9a;box-shadow:0 -2px 8px rgba(0,0,0,.08)}
-  .palette-in{max-width:980px;margin:0 auto;padding:5px 160px 5px 16px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.9rem}
-  .palette span.lbl{color:#6b5a00;font-weight:600;margin-right:4px}
-  .palette button{padding:2px 9px;font-weight:500;font-size:.95rem;border-color:#c9b64b;color:#4d4100;background:#fff}
-  .palette button:hover{background:#fff4c2}
+
 
   /* En-tête du TP */
   header.tp{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:18px 0;overflow:hidden}
@@ -141,6 +137,23 @@
   table.in td.fixed{white-space:nowrap}
   .poste{flex-wrap:wrap}
   .groupe{color:var(--muted);font-size:.92rem}
+
+  /* Animation du protocole (burette + portoir) */
+  .sim{margin:16px 0 4px;border:1px solid var(--line);border-radius:var(--radius);background:#fbfcfe;padding:12px 14px}
+  .sim-title{margin:0 0 2px;font-size:1.05rem;color:var(--accent)}
+  .sim-phases{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
+  .sim-phase{display:inline-block;padding:3px 14px;border:1px solid var(--line);border-radius:999px;font-weight:600;color:var(--muted);background:#fff}
+  .sim-phase.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .sim-stage{background:linear-gradient(#f6f9fd,#e9eff6);border:1px solid var(--line);border-radius:8px;text-align:center;overflow:hidden}
+  #simSvg{display:block;width:100%;max-width:760px;height:auto;margin:0 auto;user-select:none;-webkit-user-select:none;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  #simStream.flow{animation:simflow .35s linear infinite}
+  @keyframes simflow{to{stroke-dashoffset:-9}}
+  .sim-legende{min-height:3em;margin:10px 0 4px;font-weight:600}
+  .sim-ctrl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0 2px}
+  .sim-ctrl .grp{display:flex;gap:8px;align-items:center}
+  .sim-ctrl label{font-weight:600;color:var(--muted)}
+  .sim-ctrl select{width:auto;padding:6px 8px}
+  @media (prefers-reduced-motion:reduce){#simStream.flow{animation:none}}
 </style>
 </head>
 <body>
@@ -170,28 +183,6 @@
 </div>
 <div id="msg" role="status" aria-live="polite" title="Cliquer pour fermer le message"></div>
 <button type="button" class="primary fab" id="btnSaveFab" title="Enregistre vos réponses dans un fichier JSON">Enregistrer</button>
-<div class="palette" aria-label="Aide à la saisie">
-  <div class="palette-in">
-    <span class="lbl" title="Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer">Insérer dans la réponse :</span>
-    <button type="button" data-ins="→" title="Flèche de réaction">→</button>
-    <button type="button" data-ins="⇌" title="Double flèche">⇌</button>
-    <button type="button" data-ins="e⁻" title="Électron">e⁻</button>
-    <button type="button" data-ins="¹" title="Exposant 1">¹</button>
-    <button type="button" data-ins="⁺" title="Exposant +">⁺</button>
-    <button type="button" data-ins="⁻" title="Exposant −">⁻</button>
-    <button type="button" data-ins="²⁺" title="Exposant 2+">²⁺</button>
-    <button type="button" data-ins="²⁻" title="Exposant 2−">²⁻</button>
-    <button type="button" data-ins="³⁺" title="Exposant 3+">³⁺</button>
-    <button type="button" data-ins="₂" title="Indice 2">₂</button>
-    <button type="button" data-ins="₃" title="Indice 3">₃</button>
-    <button type="button" data-ins="₄" title="Indice 4">₄</button>
-    <button type="button" data-ins="(aq)">(aq)</button>
-    <button type="button" data-ins="(s)">(s)</button>
-    <button type="button" data-ins="(ℓ)">(ℓ)</button>
-    <button type="button" data-ins="(g)">(g)</button>
-  </div>
-</div>
-
 <dialog class="confirm" id="dlg" aria-labelledby="dlgTitle">
   <div class="in">
     <h2 id="dlgTitle"></h2>
@@ -226,13 +217,16 @@
 
   <div class="q">
     <h3>1. Calculs de dilution</h3>
-    <p>En réalisant les calculs nécessaires, compléter la première colonne du tableau suivant, sachant que la concentration massique de la solution mère à diluer est égale à <strong>c<sub>m</sub> = 0,25 g.L<sup>−1</sup></strong>.</p>
+    <p>En réalisant les calculs nécessaires, compléter le tableau suivant, sachant que la concentration massique de la solution mère à diluer est égale à <strong>c<sub>m</sub> = 0,25 g.L<sup>−1</sup></strong>.</p>
     <div class="eqbox">
-      <strong>Rappel</strong> : facteur de dilution
-      &nbsp; F =
-      <span class="frac"><span>V<sub>f</sub></span><span>V<sub>m</sub></span></span>
-      &nbsp; et &nbsp; c<sub>f</sub> =
-      <span class="frac"><span>c<sub>m</sub></span><span>F</span></span>
+      <p style="margin:.2em 0"><strong>Rappel</strong> : lors d’une dilution, la masse de soluté prélevée dans la solution mère se retrouve dans la solution fille :</p>
+      <p style="margin:.3em 0"><strong>c<sub>m</sub> × V<sub>m</sub> = c<sub>f</sub> × V<sub>f</sub></strong></p>
+      <p style="margin:.2em 0">En divisant par c<sub>f</sub> et V<sub>m</sub> des deux côtés, on peut l’écrire sous la forme :
+        <span class="frac"><span>c<sub>m</sub></span><span>c<sub>f</sub></span></span> =
+        <span class="frac"><span>V<sub>f</sub></span><span>V<sub>m</sub></span></span> =
+        <strong>F</strong> (facteur de dilution)</p>
+      <p style="margin:.2em 0">On peut donc écrire : &nbsp; c<sub>f</sub> =
+        <span class="frac"><span>c<sub>m</sub></span><span>F</span></span></p>
     </div>
 
     <div class="tablewrap">
@@ -260,6 +254,7 @@
         <td><input type="text" inputmode="decimal" class="ctr" data-id="tab_Veau_Sf5" data-label="Tableau : volume d’eau à ajouter pour Sf5 (mL)" aria-label="Volume d’eau à ajouter pour Sf5" autocomplete="off"></td></tr>
     </table>
     </div>
+    <p><button type="button" id="btnResultat" title="Remplit la première colonne du tableau avec le résultat">Clique pour afficher le résultat</button> <span class="hint">(première colonne du tableau)</span></p>
 
     <p>Rédiger les calculs pour la <strong>première colonne</strong> (S<sub>f1</sub>).</p>
     <div class="field"><label for="q1_calculs" class="hint">Calculs pour S<sub>f1</sub></label>
@@ -277,6 +272,67 @@
       <li>Une fois les tubes remplis de la bonne quantité de solution mère, ajouter la quantité d’eau calculée V<sub>eau</sub> pour chaque tube, à l’aide de la <strong>seconde burette</strong>.</li>
     </ol>
     <div class="note"><strong>Consigne :</strong> ne pas sortir les tubes du portoir. On les glissera sous le robinet de la burette en déplaçant le portoir.</div>
+
+    <div class="sim" id="sim" role="group" aria-labelledby="simTitre">
+      <h3 class="sim-title" id="simTitre">Animation du protocole</h3>
+      <p class="hint">Cette animation montre le déroulement des deux étapes. Elle n’enregistre rien et ne modifie pas vos réponses.</p>
+
+      <div class="sim-phases">
+        <span class="sim-phase" id="simPh1">① Solution mère</span>
+        <span class="sim-phase" id="simPh2">② Eau</span>
+      </div>
+
+      <div class="sim-stage">
+        <svg id="simSvg" viewBox="0 0 760 670" role="img" aria-label="Une burette graduée est placée au-dessus d’un portoir de cinq tubes à essai, S f1 à S f5. Le portoir se déplace pour amener chaque tube sous le robinet.">
+          <defs>
+            <clipPath id="simClipTube"><path d="M-18 420 V590 a18 18 0 0 0 36 0 V420 Z"/></clipPath>
+          </defs>
+          <text id="simBurTitre" x="380" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#1d2733"></text>
+
+          <!-- Burette -->
+          <rect x="368" y="36" width="24" height="279" fill="#ffffff" fill-opacity=".75" stroke="#5b6776" stroke-width="1.5"/>
+          <rect id="simBurLiq" x="369" y="40" width="22" height="275"/>
+          <path id="simMens" fill="none" stroke="#1d2733" stroke-opacity=".55" stroke-width="1.2"/>
+          <polygon id="simBurCol" points="368,315 392,315 383,338 377,338" stroke="#5b6776" stroke-width="1.5"/>
+          <polygon id="simBurPointe" points="377,352 383,352 381,395 379,395" stroke="#5b6776" stroke-width="1.2"/>
+          <rect x="372" y="338" width="16" height="14" fill="#e3e8ee" stroke="#5b6776" stroke-width="1.5"/>
+          <g id="simRobinet">
+            <rect x="363" y="341" width="34" height="8" rx="3.5" fill="#1f78d1" stroke="#0b4a8f"/>
+            <circle cx="380" cy="345" r="4.5" fill="#0b4a8f"/>
+          </g>
+
+          <!-- Filet de liquide -->
+          <line id="simStream" x1="380" x2="380" y1="395" y2="395" stroke-width="3" stroke-dasharray="6 3" stroke-linecap="round" visibility="hidden"/>
+
+          <!-- Portoir -->
+          <g id="simRack">
+            <rect x="0" y="608" width="400" height="14" rx="3" fill="#caa86a" stroke="#8a6d3b"/>
+            <rect x="2" y="500" width="10" height="108" fill="#d8bb82" stroke="#8a6d3b"/>
+            <rect x="388" y="500" width="10" height="108" fill="#d8bb82" stroke="#8a6d3b"/>
+            <rect x="0" y="500" width="400" height="14" rx="3" fill="#dcc08a" stroke="#8a6d3b"/>
+            <g id="simTubes"></g>
+            <g id="simEtiq" font-size="15" text-anchor="middle"></g>
+          </g>
+        </svg>
+      </div>
+
+      <p class="sim-legende" id="simLegende" role="status" aria-live="polite">Cliquez sur « Lancer l’animation » pour voir les deux étapes.</p>
+
+      <div class="sim-ctrl">
+        <div class="grp">
+          <button type="button" class="primary" id="animPlay">▶ Lancer l’animation</button>
+          <button type="button" id="animRestart">↺ Rejouer depuis le début</button>
+        </div>
+        <div class="grp">
+          <label for="animSpeed">Vitesse</label>
+          <select id="animSpeed">
+            <option value="0.5">×0,5</option>
+            <option value="1" selected>×1</option>
+            <option value="2">×2</option>
+          </select>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -551,27 +607,252 @@
     showMsg('Toutes les réponses ont été effacées.', 'ok');
   });
 
-  /* ---------- Aide à la saisie ---------- */
-  var lastField = null;
-  document.addEventListener('focusin', function (e) {
-    var t = e.target;
-    if (t && t.hasAttribute && t.hasAttribute('data-id')) lastField = (t.tagName === 'TEXTAREA') ? t : null; /* palette : zones de texte uniquement, jamais les cases du tableau */
+
+  /* ---------- Résultat de la première colonne ---------- */
+  var RESULTAT = { tab_F_Sf1: '10', tab_cf_Sf1: '0,025', tab_Veau_Sf1: '9,0' };
+  document.getElementById('btnResultat').addEventListener('click', async function () {
+    var ids = Object.keys(RESULTAT);
+    var differs = ids.some(function (id) { var v = byId[id].value.trim(); return v !== '' && v !== RESULTAT[id]; });
+    if (differs) {
+      var ok = await askConfirm('Afficher le résultat ?', 'Les valeurs saisies dans la première colonne du tableau seront remplacées par le résultat.', 'Afficher');
+      if (!ok) return;
+    }
+    var changed = false;
+    ids.forEach(function (id) { if (byId[id].value !== RESULTAT[id]) { byId[id].value = RESULTAT[id]; changed = true; } });
+    if (changed) markDirty();
   });
-  Array.prototype.forEach.call(document.querySelectorAll('.palette button[data-ins]'), function (b) {
-    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    b.addEventListener('click', function () {
-      var el = lastField;
-      if (!el) { showMsg('Cliquez d’abord dans une zone de réponse, puis sur le symbole à insérer.', 'info'); return; }
-      var s = b.getAttribute('data-ins');
-      var a = el.selectionStart, z = el.selectionEnd;
-      if (typeof a !== 'number') { a = z = el.value.length; }
-      el.value = el.value.slice(0, a) + s + el.value.slice(z);
-      var pos = a + s.length;
-      el.focus();
-      try { el.setSelectionRange(pos, pos); } catch (e) { /* ignoré */ }
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+})();
+</script>
+
+<script>
+/* Animation du protocole : burette + portoir de tubes à essai.
+   Entièrement indépendante des réponses : rien n'est enregistré, exporté ni compté comme « modification non enregistrée ». */
+(function () {
+  'use strict';
+  var root = document.getElementById('sim');
+  if (!root) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  function $(id) { return document.getElementById(id); }
+  function mk(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  /* Géométrie du schéma (unités du viewBox) */
+  var CX = 380, Y0 = 40, PXML = 11, VMAX = 25;   /* burette : axe, graduation 0, px par mL, capacité (mL) */
+  var BOT = 608, PXTUBE = 8.5, TUBEMAX = 20;       /* tubes : fond, px par mL, capacité (mL) */
+  var SP = 80, N = 5;                              /* écart entre tubes, nombre de tubes */
+  var STOCK = [0.40, 0.02, 0.50];                  /* transmission du KMnO4 pur (R, V, B) : loi de Beer-Lambert */
+  var RATE = 2.0;                                  /* débit de la burette (mL/s) */
+  var VM = [1, 2, 4, 6, 8], VF = 10;               /* volumes de solution mère (mL), volume final (mL) */
+
+  var svg = $('simSvg'), rack = $('simRack');
+  var burLiq = $('simBurLiq'), burCol = $('simBurCol'), burPointe = $('simBurPointe');
+  var mens = $('simMens');
+  var robinet = $('simRobinet'), stream = $('simStream');
+  var legende = $('simLegende'), btnPlay = $('animPlay'), btnRestart = $('animRestart'), selSpeed = $('animSpeed');
+
+  function fmt1(v) { return v.toFixed(1).replace('.', ','); }
+
+  /* ---------- Construction du schéma ---------- */
+  var tubesG = $('simTubes'), etiqG = $('simEtiq');
+  var liqEls = [], labelEls = [];
+  for (var i = 0; i < N; i++) {
+    var cx = 40 + SP * i;
+    var t = mk('g', { transform: 'translate(' + cx + ',0)' }, tubesG);
+    var clipG = mk('g', { 'clip-path': 'url(#simClipTube)' }, t);
+    liqEls.push(mk('rect', { x: -18, y: BOT, width: 36, height: 0 }, clipG));
+    mk('path', { d: 'M-18 420 V590 a18 18 0 0 0 36 0 V420', fill: '#ffffff', 'fill-opacity': '.18', stroke: '#5b6776', 'stroke-width': 2 }, t);
+    mk('path', { d: 'M-11 432 V584', stroke: '#ffffff', 'stroke-opacity': '.65', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, t);
+
+    var lab = mk('text', { x: cx, y: 648 }, etiqG);
+    lab.appendChild(document.createTextNode('S'));
+    var sub = mk('tspan', { dy: 4, 'font-size': 11 }, lab);
+    sub.textContent = 'f' + (i + 1);
+    labelEls.push(lab);
+  }
+
+  /* ---------- Couleurs ---------- */
+  var COL_STOCK = 'rgb(' + STOCK.map(function (s) { return Math.round(255 * s); }).join(',') + ')';
+  var COL_EAU = 'rgb(170,215,240)';
+  function burColor(step) { return step === 1 ? { c: COL_STOCK, o: 0.93 } : { c: COL_EAU, o: 0.8 }; }
+  function tubeColor(t) {
+    var tot = t.vm + t.ve;
+    if (tot <= 0) return null;
+    if (t.vm <= 1e-6) return { c: 'rgb(205,232,246)', o: 0.75 };
+    var x = t.vm / tot;                       /* proportion de solution mère → c = c_m × x */
+    var rgb = STOCK.map(function (s) { return Math.round(255 * Math.pow(s, x)); });
+    return { c: 'rgb(' + rgb.join(',') + ')', o: 0.95 };
+  }
+
+  /* ---------- Chronologie ---------- */
+  function sf(i) { return 'S<sub>f' + (i + 1) + '</sub>'; }
+  function buildTimeline() {
+    var s = [], i, lvl = 0, ve;
+    s.push({ t: 'phase', step: 1, dur: 1.6,
+      text: '<strong>Étape 1</strong> — On verse la solution mère avec la première burette. Les tubes restent dans le portoir : on déplace le portoir sous le robinet.' });
+    for (i = 0; i < N; i++) {
+      s.push({ t: 'move', to: i, dur: 0.7 });
+      s.push({ t: 'pour', step: 1, tube: i, vol: VM[i], dur: VM[i] / RATE,
+        text: sf(i) + ' : on verse V<sub>m</sub> = ' + fmt1(VM[i]) + ' mL de solution mère.' });
+      s.push({ t: 'wait', dur: 0.4 });
+    }
+    s.push({ t: 'phase', step: 2, dur: 2.2,
+      text: '<strong>Étape 2</strong> — Les cinq tubes contiennent la solution mère. On ajoute maintenant l’eau avec la seconde burette.' });
+    for (i = 0; i < N; i++) {
+      ve = VF - VM[i];
+      if (lvl + ve > VMAX) {
+        s.push({ t: 'refill', dur: 1.2, text: 'La burette d’eau est presque vide : on la remplit de nouveau et on ajuste le zéro.' });
+        lvl = 0;
+      }
+      s.push({ t: 'move', to: i, dur: 0.7 });
+      s.push({ t: 'pour', step: 2, tube: i, vol: ve, dur: ve / RATE, text: sf(i) + ' : on ajoute l’eau.' });
+      s.push({ t: 'wait', dur: 0.4 });
+      lvl += ve;
+    }
+    s.push({ t: 'end', dur: 0,
+      text: '<strong>Échelle de teintes obtenue</strong> — les cinq solutions filles ont le même volume ; leur teinte est de plus en plus foncée de S<sub>f1</sub> à S<sub>f5</sub>.' });
+    return s;
+  }
+
+  /* ---------- État ---------- */
+  var tl, idx, segT, playing, started, speed = 1;
+  var state;
+  function resetState() {
+    state = { step: 1, selF: 0, lvl: { 1: 0, 2: 0 }, tubes: [], open: false };
+    for (var i = 0; i < N; i++) state.tubes.push({ vm: 0, ve: 0 });
+  }
+
+  /* ---------- Affichage ---------- */
+  function surfaceY(i) {
+    var t = state.tubes[i];
+    return BOT - Math.min(t.vm + t.ve, TUBEMAX) * PXTUBE;
+  }
+  function render() {
+    var k = state.step, lvl = state.lvl[k], ly = Y0 + PXML * lvl, bc = burColor(k);
+    $('simBurTitre').textContent = k === 1 ? 'Burette 1 : solution mère de KMnO₄ (0,25 g.L⁻¹)' : 'Burette 2 : eau distillée';
+    burLiq.setAttribute('y', ly); burLiq.setAttribute('height', Math.max(0, 315 - ly));
+    [burLiq, burCol, burPointe].forEach(function (e) { e.setAttribute('fill', bc.c); e.setAttribute('fill-opacity', bc.o); });
+    mens.setAttribute('d', 'M369 ' + ly + ' q11 4.5 22 0');
+
+    robinet.setAttribute('transform', 'rotate(' + (state.open ? 90 : 0) + ' 380 345)');
+    var near = Math.max(0, Math.min(N - 1, Math.round(state.selF)));
+    if (state.open) {
+      stream.setAttribute('y2', surfaceY(near));
+      stream.setAttribute('stroke', bc.c);
+      stream.setAttribute('stroke-opacity', bc.o);
+      stream.setAttribute('visibility', 'visible');
+      stream.setAttribute('class', playing ? 'flow' : '');
+    } else {
+      stream.setAttribute('visibility', 'hidden');
+      stream.setAttribute('class', '');
+    }
+
+    rack.style.transform = 'translate(' + (CX - (40 + SP * state.selF)) + 'px,0)';
+    for (var i = 0; i < N; i++) {
+      var t = state.tubes[i], h = Math.min(t.vm + t.ve, TUBEMAX) * PXTUBE, c = tubeColor(t), r = liqEls[i];
+      r.setAttribute('y', BOT - h); r.setAttribute('height', h);
+      if (c) { r.setAttribute('fill', c.c); r.setAttribute('fill-opacity', c.o); }
+      var sel = i === near;
+      labelEls[i].setAttribute('fill', sel ? '#0b5cad' : '#1d2733');
+      labelEls[i].setAttribute('font-weight', sel ? '800' : '500');
+    }
+    $('simPh1').classList.toggle('on', started && k === 1);
+    $('simPh2').classList.toggle('on', started && k === 2);
+  }
+
+  /* ---------- Exécution de la chronologie ---------- */
+  function begin(seg) {
+    segT = 0;
+    if (seg.t === 'phase') state.step = seg.step;
+    if (seg.t === 'move') seg.from = state.selF;
+    if (seg.t === 'pour') {
+      state.step = seg.step;
+      seg.lvl0 = state.lvl[seg.step];
+      seg.base = seg.step === 1 ? state.tubes[seg.tube].vm : state.tubes[seg.tube].ve;
+    }
+    if (seg.t === 'refill') { state.step = 2; seg.lvl0 = state.lvl[2]; }
+    if (seg.text) legende.innerHTML = seg.text;
+    state.open = false;
+  }
+  function ease(f) { return f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; }
+  function apply(seg, f) {
+    if (seg.t === 'move') {
+      state.selF = seg.from + (seg.to - seg.from) * ease(f);
+    } else if (seg.t === 'pour') {
+      var v = seg.vol * f;
+      state.lvl[seg.step] = seg.lvl0 + v;
+      if (seg.step === 1) state.tubes[seg.tube].vm = seg.base + v; else state.tubes[seg.tube].ve = seg.base + v;
+      state.open = f < 1;
+    } else if (seg.t === 'refill') {
+      state.lvl[2] = seg.lvl0 * (1 - ease(f));
+    }
+  }
+  function finish() {
+    playing = false;
+    btnPlay.textContent = '▶ Revoir l’animation';
+  }
+  function advance(dt) {
+    while (dt > 0 && playing) {
+      var seg = tl[idx];
+      var rem = seg.dur - segT;
+      if (dt < rem) { segT += dt; apply(seg, segT / seg.dur); dt = 0; }
+      else {
+        dt -= rem;
+        apply(seg, 1);
+        idx++;
+        if (idx >= tl.length) { finish(); break; }
+        begin(tl[idx]);
+        if (tl[idx].t === 'end') { idx = tl.length - 1; finish(); break; }
+      }
+    }
+  }
+  var raf = 0, last = 0;
+  function tick(ts) {
+    raf = 0;
+    if (!playing) return;
+    var dt = Math.max(0, Math.min((ts - last) / 1000, 0.1)) * speed;
+    last = ts;
+    advance(dt);
+    render();
+    if (playing) raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    playing = true;
+    started = true;
+    btnPlay.textContent = '⏸ Pause';
+    last = performance.now();
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function pause() {
+    playing = false;
+    btnPlay.textContent = '▶ Reprendre';
+    render();
+  }
+  function restart() {
+    resetState();
+    tl = buildTimeline();
+    idx = 0;
+    started = true;
+    begin(tl[0]);
+    render();
+    play();
+  }
+
+  btnPlay.addEventListener('click', function () {
+    if (!started || (!playing && idx >= tl.length - 1)) { restart(); return; }
+    if (playing) pause(); else play();
   });
+  btnRestart.addEventListener('click', restart);
+  selSpeed.addEventListener('change', function () { speed = parseFloat(selSpeed.value) || 1; });
+
+  /* État initial : tubes vides, burette 1 pleine, rien ne bouge avant le clic sur « Lancer l’animation ». */
+  resetState();
+  tl = buildTimeline();
+  idx = 0; segT = 0; playing = false; started = false;
+  render();
 })();
 </script>
 </body>
