@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Goodies de seconde : comprendre la dilution pas à pas, de la solution mère Sm à la solution fille Sf, avec la formule de la dilution et le facteur de dilution.">
+<title>Comprendre la dilution — Goodies de seconde</title>
+<style>
+:root{
+  --bg:#f6f3ec; --ink:#1d2733; --muted:#5d6b7a; --card:#ffffff; --line:#ddd6c6;
+  --primary:#0f5e66; --primary-d:#0a4a51; --primary-l:#dff1f3;
+  --accent:#e07a1f; --accent-l:#fff1dd;
+  --radius:14px; --shadow:0 2px 10px rgba(29,39,51,.08);
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-h:Georgia,"Times New Roman",serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6;font-size:1.0625rem}
+.wrap{max-width:900px;margin-inline:auto;padding-inline:1.1rem}
+h1,h2,h3{font-family:var(--font-h);line-height:1.25}
+h2{font-size:1.5rem;color:var(--primary-d);margin-bottom:.6rem}
+p{margin-bottom:.7rem}
+sub{font-size:.75em;line-height:0}
+
+.top{background:var(--primary);color:#fff;padding:2rem 0 1.6rem}
+.crumb{font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85;margin-bottom:.3rem}
+.top h1{font-size:2.3rem;margin-bottom:.4rem}
+.lead{max-width:60ch;opacity:.95;margin-bottom:0}
+
+section{padding:2rem 0 .6rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem 1.2rem;margin-bottom:1.1rem}
+
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid var(--primary);background:#fff;color:var(--primary-d);padding:.45rem .95rem;font-weight:600}
+button:hover{background:var(--primary-l)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.main{background:var(--primary);color:#fff}
+button.main:hover{background:var(--primary-d)}
+button.ghost{border-color:var(--line);color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:disabled:hover{background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.5rem 0}
+
+.scene svg{display:block;width:100%;max-width:760px;height:auto;margin:0 auto}
+.svt{font-size:13px;fill:var(--ink)}
+.svt.s{font-size:12px;fill:var(--muted)}
+.svt.r{font-size:12px;fill:#b3261e}
+.svt.b{font-size:12px;fill:#1c5fa8}
+.progress{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:.6rem 0 .5rem;flex-wrap:wrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);margin-right:5px}
+.dot.on{background:var(--primary)}
+.count{font-size:.85rem;color:var(--muted)}
+#etape-titre{font-family:var(--font-h);font-size:1.25rem;color:var(--primary-d);margin-bottom:.3rem}
+#etape-texte{margin-bottom:.9rem}
+.calc{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:1rem}
+.calc div{background:#f4f1e8;border:1px solid transparent;border-radius:10px;padding:.55rem .8rem;transition:background .3s,border-color .3s}
+.calc div.hl{background:var(--accent-l);border-color:var(--accent)}
+.calc .l{font-size:.82rem;color:var(--muted);margin:0 0 .15rem}
+.calc .v{font-size:1rem;margin:0;line-height:1.5}
+
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1.35;text-align:center}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px 1px}
+.fr>span:last-child{padding:1px 4px 0}
+
+.retenir{border-left:5px solid var(--primary)}
+.retenir h2{margin-bottom:.8rem}
+.retenir .lab{font-size:.85rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:.1rem}
+.retenir .frm{font-family:Cambria,"Cambria Math",Georgia,serif;font-size:1.35rem;background:#f4f1e8;padding:.3rem .8rem;border-radius:8px;display:inline-block;margin:.1rem 0 .5rem}
+.retenir hr{border:0;border-top:1px dashed var(--line);margin:1rem 0}
+footer{margin:2.5rem 0 3rem;color:var(--muted);font-size:.9rem;text-align:center}
+
+@media(max-width:600px){
+  .top h1{font-size:1.8rem}
+  .svt{font-size:21px}
+  .svt.s,.svt.r,.svt.b{font-size:20px}
+}
+@media print{
+  body{background:#fff;color:#000}.top{background:#fff;color:#000;border-bottom:2px solid #000}
+  button,.progress{display:none!important}
+  .card{box-shadow:none;border:1px solid #000;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="crumb">Goodies · Classe de seconde</p>
+    <h1>Comprendre la dilution</h1>
+    <p class="lead">Suis pas à pas la préparation d'une solution fille <b>S<sub>f</sub></b> à partir d'une solution mère <b>S<sub>m</sub></b> : ce qui change, ce qui ne change pas, puis la formule à retenir.</p>
+  </div>
+</header>
+
+<main class="wrap">
+<section aria-labelledby="t-anim">
+  <h2 id="t-anim">L'animation, étape par étape</h2>
+  <div class="card scene">
+<svg id="dl-svg" viewBox="0 -130 680 400" role="img" aria-label="Schéma animé de la préparation d'une solution fille Sf par dilution d'une solution mère Sm : prélèvement à la pipette jaugée, ajout d'eau distillée dans la fiole jaugée, homogénéisation.">
+<defs>
+<clipPath id="fclip"><path d="M488,34 V122 C488,152 440,166 440,206 C440,226 450,240 473,240 H527 C550,240 560,226 560,206 C560,166 512,152 512,122 V34 Z"/></clipPath>
+<clipPath id="pclip"><rect x="-12" y="56" width="24" height="90"/></clipPath>
+</defs>
+<rect x="38" y="172" width="109" height="62" fill="#7F77DD" fill-opacity="0.6"/>
+<path d="M36,126 V228 Q36,236 44,236 H141 Q149,236 149,228 V126" fill="none" stroke="#6b7785" stroke-width="2"/>
+<text id="lb" class="svt" x="92" y="262" text-anchor="middle"></text>
+<g id="fiole">
+<rect id="fA" x="430" y="240" width="140" height="0" fill="#7F77DD" fill-opacity="0.6" clip-path="url(#fclip)"/>
+<rect id="fB" x="430" y="240" width="140" height="0" fill="#85B7EB" fill-opacity="0.35" clip-path="url(#fclip)"/>
+<path d="M488,34 V122 C488,152 440,166 440,206 C440,226 450,240 473,240 H527 C550,240 560,226 560,206 C560,166 512,152 512,122 V34" fill="none" stroke="#6b7785" stroke-width="2"/>
+<rect x="483" y="26" width="34" height="12" rx="2" fill="#f1ede2" stroke="#6b7785" stroke-width="1.5"/>
+<g id="bouchon" opacity="0"><rect x="486" y="8" width="28" height="30" rx="3" fill="#e4dfd0" stroke="#6b7785" stroke-width="1.5"/></g>
+</g>
+<line x1="481" y1="80" x2="519" y2="80" stroke="#b3261e" stroke-width="1.5"/>
+<text class="svt r" x="526" y="84">trait de jauge</text>
+<text id="lf" class="svt" x="500" y="262" text-anchor="middle"></text>
+<g id="drops" opacity="0">
+<circle id="dd0" cx="500" cy="-60" r="3" fill="#2a7bd4"/>
+<circle id="dd1" cx="500" cy="-40" r="3" fill="#2a7bd4"/>
+<circle id="dd2" cx="500" cy="-20" r="3" fill="#2a7bd4"/>
+<text class="svt b" x="514" y="-48">eau distillée</text>
+</g>
+<g id="pip">
+<path id="pipc" d="M-3,0 V62 C-3,70 -8,70 -8,80 V90 C-8,100 -3,98 -3,106 V130 L-1,140 H1 L3,130 V106 C3,98 8,100 8,90 V80 C8,70 3,70 3,62 V0 Z" fill="#7F77DD" fill-opacity="0" clip-path="url(#pclip)"/>
+<path d="M-3,0 V62 C-3,70 -8,70 -8,80 V90 C-8,100 -3,98 -3,106 V130 L-1,140 H1 L3,130 V106 C3,98 8,100 8,90 V80 C8,70 3,70 3,62 V0" fill="none" stroke="#6b7785" stroke-width="1.5"/>
+<rect x="-3.5" y="14" width="7" height="6" fill="#b3261e"/>
+<line x1="-5.5" y1="56" x2="5.5" y2="56" stroke="#b3261e" stroke-width="1.3"/>
+<text id="lp" class="svt s" x="14" y="30"></text>
+</g>
+<g id="dl-parts"></g>
+</svg>
+
+    <div class="progress">
+      <div id="dl-dots" aria-hidden="true"></div>
+      <span id="dl-count" class="count"></span>
+    </div>
+    <div aria-live="polite">
+      <h3 id="etape-titre"></h3>
+      <p id="etape-texte"></p>
+    </div>
+    <div id="dl-cards" class="calc"></div>
+    <div class="row">
+      <button id="dl-prev" type="button">Précédent</button>
+      <button id="dl-next" type="button" class="main">Suivant</button>
+      <button id="dl-reset" type="button" class="ghost">Recommencer</button>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="t-ret">
+  <div class="card retenir">
+    <h2 id="t-ret">À retenir</h2>
+    <p class="lab">Formule de la dilution</p>
+    <p class="frm">C<sub>m</sub> × V<sub>m</sub> = C<sub>f</sub> × V<sub>f</sub></p>
+    <p>C<sub>m</sub> : concentration en masse de la solution mère S<sub>m</sub> · V<sub>m</sub> : volume de S<sub>m</sub> prélevé · C<sub>f</sub> : concentration en masse de la solution fille S<sub>f</sub> · V<sub>f</sub> : volume de S<sub>f</sub> préparé. Lors d'une dilution, la masse de soluté se conserve.</p>
+    <hr>
+    <p class="lab">Facteur de dilution</p>
+    <p class="frm">F = <span class="fr"><span>C<sub>m</sub></span><span>C<sub>f</sub></span></span> = <span class="fr"><span>V<sub>f</sub></span><span>V<sub>m</sub></span></span></p>
+    <p>Le facteur de dilution F est le quotient de la concentration de la solution mère par celle de la solution fille. Il indique combien de fois la solution fille est moins concentrée que la solution mère. F n'a pas d'unité et F &gt; 1.</p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">Goodies de seconde · Comprendre la dilution</footer>
+
+<script>
+(function(){
+'use strict';
+var NS='http://www.w3.org/2000/svg';
+var R=2.2;
+var S0='S<sub>m</sub>',SF='S<sub>f</sub>';
+function fr(n,d){return '<span class="fr"><span>'+n+'</span><span>'+d+'</span></span>';}
+var T=[
+{t:"Départ : la solution mère "+S0,x:"La solution mère "+S0+" contient beaucoup de soluté (les points violets) dans un petit volume : elle est concentrée, de concentration en masse C<sub>m</sub>. But : préparer une solution fille "+SF+" moins concentrée, de volume V<sub>f</sub>.",
+ pip:[92,-40],pf:0,hA:0,aA:0.6,hB:0,bou:0,
+ c:[["Volume","—",0],["Masse de soluté m","—",0],["Concentration en masse","C<sub>m</sub> (en g/L)",1]]},
+{t:"Étape 1 : prélever un volume V<sub>m</sub> de "+S0,x:"On plonge la pipette jaugée dans "+S0+" et on aspire jusqu'au trait de jauge. Le liquide prélevé a exactement la même concentration en masse que "+S0+".",
+ pip:[92,55],pf:1,hA:0,aA:0.6,hB:0,bou:0,
+ c:[["Volume prélevé","V<sub>m</sub>",1],["Masse de soluté prélevée","m = C<sub>m</sub> × V<sub>m</sub>",1],["Concentration en masse","C<sub>m</sub> (comme "+S0+")",0]]},
+{t:"Étape 2 : transporter le prélèvement",x:"Les points prélevés restent dans la pipette : ils représentent la masse m de soluté qu'on emporte vers la fiole jaugée.",
+ pip:[500,-66],pf:1,hA:0,aA:0.6,hB:0,bou:0,
+ c:[["Volume","V<sub>m</sub>",0],["Masse de soluté m","m = C<sub>m</sub> × V<sub>m</sub>",0],["Concentration en masse","C<sub>m</sub>",0]]},
+{t:"Étape 3 : verser dans la fiole jaugée",x:"On vide la pipette dans la fiole. Les points sont toujours serrés dans le volume V<sub>m</sub> : la solution est encore aussi concentrée que "+S0+".",
+ pip:[500,-66],pf:0,hA:22,aA:0.6,hB:0,bou:0,
+ c:[["Volume","V<sub>m</sub>",0],["Masse de soluté m","m = C<sub>m</sub> × V<sub>m</sub>",0],["Concentration en masse","C<sub>m</sub>",0]]},
+{t:"Étape 4 : ajouter de l'eau distillée jusqu'au trait de jauge",x:"L'eau distillée ne contient pas de soluté. Le volume passe à V<sub>f</sub>, mais le nombre de points ne change pas : la masse de soluté se conserve.",
+ pip:[500,-300],pf:0,hA:40,aA:0.4,hB:120,bou:0,
+ c:[["Volume","V<sub>f</sub> (avec V<sub>f</sub> &gt; V<sub>m</sub>)",1],["Masse de soluté m","m = C<sub>m</sub> × V<sub>m</sub> (inchangée)",1],["Concentration en masse","en train de diminuer",0]]},
+{t:"Étape 5 : boucher et homogénéiser",x:"On retourne la fiole plusieurs fois : les points se répartissent partout. Il y a moins de points par unité de volume, donc C<sub>f</sub> &lt; C<sub>m</sub>. On obtient la solution fille "+SF+".",
+ pip:[500,-300],pf:0,hA:160,aA:0.17,hB:0,bou:1,
+ c:[["Volume","V<sub>f</sub>",0],["Masse de soluté m","m = C<sub>m</sub> × V<sub>m</sub>",0],["Concentration en masse de "+SF,"C<sub>f</sub> = "+fr("m","V<sub>f</sub>")+" = "+fr("C<sub>m</sub> × V<sub>m</sub>","V<sub>f</sub>"),1]]},
+{t:"Bilan : le facteur de dilution",x:"Pendant une dilution, la masse de soluté se conserve. Le facteur de dilution F est le quotient de la concentration de "+S0+" par celle de "+SF+" : il indique combien de fois "+SF+" est moins concentrée que "+S0+", avec F &gt; 1.",
+ pip:[500,-300],pf:0,hA:160,aA:0.17,hB:0,bou:0,
+ c:[["Avec les concentrations","F = "+fr("C<sub>m</sub>","C<sub>f</sub>"),1],["Avec les volumes","F = "+fr("V<sub>f</sub>","V<sub>m</sub>"),1],["Conservation de la masse de soluté","C<sub>m</sub> × V<sub>m</sub> = C<sub>f</sub> × V<sub>f</sub>",1]]}
+];
+var step=0;
+var cur={px:92,py:-40,pf:0,hA:0,hB:0,aA:0.6,bou:0,sdx:0};
+var wp=[];
+var shakeUntil=0;
+function st(el,s){
+ while(el.firstChild)el.removeChild(el.firstChild);
+ var re=/_(\w)/g,i=0,m,after=false;
+ function add(txt){
+  if(!txt)return;
+  if(after){var a=document.createElementNS(NS,'tspan');a.setAttribute('dy','-3');a.textContent=txt;el.appendChild(a);after=false;}
+  else el.appendChild(document.createTextNode(txt));
+ }
+ while((m=re.exec(s))){
+  add(s.slice(i,m.index));
+  var b=document.createElementNS(NS,'tspan');
+  b.setAttribute('dy','3');b.setAttribute('font-size','75%');b.textContent=m[1];
+  el.appendChild(b);after=true;i=re.lastIndex;
+ }
+ add(s.slice(i));
+}
+var g=document.getElementById('dl-parts');
+var ps=[];
+for(var i=0;i<60;i++){
+ var c=document.createElementNS(NS,'circle');
+ c.setAttribute('r',R);
+ c.setAttribute('fill','#3C3489');
+ c.setAttribute('stroke','#AFA9EC');
+ c.setAttribute('stroke-width','0.6');
+ g.appendChild(c);
+ var x=i<6?78+Math.random()*28:44+Math.random()*97;
+ var y=178+Math.random()*50;
+ ps.push({el:c,x:x,y:y,vx:0,vy:0,reg:'bec'});
+}
+function region(k){
+ if(k==='bec')return [41,144,175,232];
+ if(k==='pip')return [cur.px-5.5,cur.px+5.5,cur.py+72,cur.py+92];
+ return [452,548,Math.max(186,242-cur.hA),233];
+}
+function regOf(i){
+ if(i>=6)return 'bec';
+ if(step===1||step===2)return 'pip';
+ if(step>=3)return 'fio';
+ return 'bec';
+}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function setStep(n){
+ step=n;
+ var s=T[n];
+ var tx=s.pip[0],ty=s.pip[1];
+ wp=[];
+ if(Math.abs(cur.px-tx)>1){
+  var ly=Math.min(cur.py,-120);
+  wp.push([cur.px,ly]);
+  wp.push([tx,Math.min(ly,ty)]);
+ }
+ wp.push([tx,ty]);
+ for(var i=0;i<ps.length;i++)ps[i].reg=regOf(i);
+ if(n===5)shakeUntil=performance.now()+1800;
+ render();
+}
+function render(){
+ var s=T[step];
+ document.getElementById('etape-titre').innerHTML=s.t;
+ document.getElementById('etape-texte').innerHTML=s.x;
+ document.getElementById('dl-count').textContent='Étape '+(step+1)+' sur '+T.length;
+ var h='';
+ for(var i=0;i<s.c.length;i++){
+  h+='<div'+(s.c[i][2]?' class="hl"':'')+'><p class="l">'+s.c[i][0]+'</p><p class="v">'+s.c[i][1]+'</p></div>';
+ }
+ document.getElementById('dl-cards').innerHTML=h;
+ var d='';
+ for(var j=0;j<T.length;j++)d+='<span class="dot'+(j===step?' on':'')+'"></span>';
+ document.getElementById('dl-dots').innerHTML=d;
+ document.getElementById('dl-prev').disabled=(step===0);
+ document.getElementById('dl-next').textContent=(step===T.length-1)?'Rejouer':'Suivant';
+ st(document.getElementById('lf'),step>=5?'Solution fille S_f':'Fiole jaugée de volume V_f');
+}
+st(document.getElementById('lb'),'Solution mère S_m');
+st(document.getElementById('lp'),'pipette jaugée');
+document.getElementById('dl-prev').onclick=function(){if(step>0)setStep(step-1);};
+document.getElementById('dl-next').onclick=function(){setStep(step===T.length-1?0:step+1);};
+document.getElementById('dl-reset').onclick=function(){setStep(0);};
+var last=performance.now();
+function tick(t){
+ var dt=Math.min(2.5,(t-last)/16.7);
+ last=t;
+ var s=T[step];
+ var k=1-Math.pow(0.95,dt);
+ cur.hA+=(s.hA-cur.hA)*k;
+ cur.hB+=(s.hB-cur.hB)*k;
+ cur.aA+=(s.aA-cur.aA)*k;
+ cur.pf+=(s.pf-cur.pf)*k*1.5;
+ cur.bou+=(s.bou-cur.bou)*k*2;
+ var sh=t<shakeUntil;
+ var target=sh?Math.sin(t/32)*4:0;
+ cur.sdx+=(target-cur.sdx)*Math.min(1,0.5*dt);
+ if(wp.length){
+  var w=wp[0];
+  var dx=w[0]-cur.px,dy=w[1]-cur.py;
+  var d=Math.hypot(dx,dy);
+  var sp=4.2*dt;
+  if(d<=sp){cur.px=w[0];cur.py=w[1];wp.shift();}
+  else{cur.px+=dx/d*sp;cur.py+=dy/d*sp;}
+ }
+ var vmax=sh?2.6:0.55;
+ for(var i=0;i<ps.length;i++){
+  var p=ps[i];
+  var r=region(p.reg);
+  var x0=r[0]+R,x1=r[1]-R,y0=r[2]+R,y1=r[3]-R;
+  if(x0>x1){x0=x1=(x0+x1)/2;}
+  if(y0>y1){y0=y1=(y0+y1)/2;}
+  var inside=p.x>=x0-0.5&&p.x<=x1+0.5&&p.y>=y0-0.5&&p.y<=y1+0.5;
+  if(!inside){
+   var cx=clamp(p.x,x0,x1),cy=clamp(p.y,y0,y1);
+   var ddx=cx-p.x,ddy=cy-p.y,dd=Math.hypot(ddx,ddy),stp=5.2*dt;
+   if(dd<=stp){p.x=cx;p.y=cy;}
+   else{p.x+=ddx/dd*stp;p.y+=ddy/dd*stp;}
+   p.vx=0;p.vy=0;
+  }else{
+   p.vx+=(Math.random()-0.5)*0.14*dt*(sh?4:1);
+   p.vy+=(Math.random()-0.5)*0.14*dt*(sh?4:1);
+   var sp2=Math.hypot(p.vx,p.vy);
+   if(sp2>vmax){p.vx*=vmax/sp2;p.vy*=vmax/sp2;}
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   if(p.x<x0){p.x=x0;p.vx=Math.abs(p.vx);}
+   if(p.x>x1){p.x=x1;p.vx=-Math.abs(p.vx);}
+   if(p.y<y0){p.y=y0;p.vy=Math.abs(p.vy);}
+   if(p.y>y1){p.y=y1;p.vy=-Math.abs(p.vy);}
+  }
+  p.el.setAttribute('cx',(p.x+(p.reg==='fio'?cur.sdx:0)).toFixed(1));
+  p.el.setAttribute('cy',p.y.toFixed(1));
+ }
+ document.getElementById('pip').setAttribute('transform','translate('+cur.px.toFixed(1)+','+cur.py.toFixed(1)+')');
+ document.getElementById('pipc').setAttribute('fill-opacity',(0.6*cur.pf).toFixed(3));
+ var fA=document.getElementById('fA'),fB=document.getElementById('fB');
+ fA.setAttribute('y',(240-cur.hA).toFixed(1));
+ fA.setAttribute('height',Math.max(0,cur.hA).toFixed(1));
+ fA.setAttribute('fill-opacity',cur.aA.toFixed(3));
+ fB.setAttribute('y',(240-cur.hA-cur.hB).toFixed(1));
+ fB.setAttribute('height',Math.max(0,cur.hB).toFixed(1));
+ document.getElementById('fiole').setAttribute('transform','translate('+cur.sdx.toFixed(1)+',0)');
+ document.getElementById('bouchon').setAttribute('opacity',cur.bou.toFixed(2));
+ var dr=document.getElementById('drops');
+ if(step===4&&cur.hB<T[4].hB-4){
+  dr.setAttribute('opacity','1');
+  for(var q=0;q<3;q++){
+   var yy=-70+((t/9+q*33)%100);
+   document.getElementById('dd'+q).setAttribute('cy',yy.toFixed(1));
+  }
+ }else{dr.setAttribute('opacity','0');}
+ requestAnimationFrame(tick);
+}
+render();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
