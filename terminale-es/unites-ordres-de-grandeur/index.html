@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unités et ordres de grandeur de l’énergie</title>
+<style>
+:root{
+  --bg:#eef1f6;--panel:#ffffff;--ink:#1b2333;--muted:#5d677a;--line:#d6dce6;
+  --accent:#1d4ed8;--accent-ink:#fff;
+  --ok:#15803d;--okbg:#dcfce7;--bad:#b91c1c;--badbg:#fee2e2;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e131b;--panel:#161d28;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3442;--accent:#3b82f6;
+  --ok:#4ade80;--okbg:#0f2e1c;--bad:#f87171;--badbg:#3a1414;
+}}
+*{box-sizing:border-box}
+html{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 16px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+header .t{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+header h1{font-size:19px;margin:0}
+header .t span{color:var(--muted);font-size:14px}
+nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.page{display:none;max-width:1100px;margin:0 auto;padding:16px}
+.page.on{display:block}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+section h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+section h3{font-size:16px;margin:0 0 8px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+textarea{width:100%;min-height:90px;resize:vertical}
+input.wide{width:100%;max-width:520px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.def{border-left:4px solid var(--accent);background:var(--bg);padding:8px 12px;border-radius:0 7px 7px 0;font-size:14px;margin:8px 0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+td.n,th.n{text-align:right;white-space:nowrap}
+td input{width:100%;min-width:90px}
+.q .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:6px}
+.q .pts{font-size:13px;font-weight:600;color:var(--accent)}
+.q .comp{font-size:13px;color:var(--muted)}
+.q label{display:block;font-weight:600;font-size:14px;margin:10px 0 3px}
+.q p{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.res{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.pal{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.pal button{padding:3px 9px;min-width:34px;font-size:15px}
+.cbar{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14px;margin:6px 0}
+.cbar .b{height:22px;background:var(--accent);border-radius:4px;min-width:2px;color:#fff;font-size:12px;padding:2px 6px;white-space:nowrap}
+.savebar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}
+.savebar input.court{width:5em;text-align:center}
+.savebar button{padding:5px 10px;font-size:14px}
+#saveState{font-size:12px;color:var(--muted)}
+#saveState.warn{font-size:14px;font-weight:600;color:var(--bad)}
+header .savebar{margin-top:10px}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg);color:var(--bad);border-bottom:2px solid var(--bad);border-left:8px solid var(--bad);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
+#bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+#poste.manquant{border:3px solid var(--bad);background:var(--badbg)}
+</style>
+</head>
+<body>
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro d’anonymat manquant.</b> Renseignez-le en haut de la page. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
+<header>
+  <div class="t"><h1>Unités et ordres de grandeur de l’énergie</h1><span>Enseignement scientifique, terminale – 2.3 Énergie, choix de développement et futur climatique</span></div>
+  <div class="savebar">
+    <label for="poste">Numéro d’anonymat :</label><input class="court" id="poste" type="text" maxlength="4" autocomplete="off">
+    <button id="saveFile" title="Enregistrer vos réponses dans un fichier">💾 Enregistrer</button>
+    <button id="openFile" title="Recharger un fichier produit par « Enregistrer »">📂 Importer mes réponses d'un jour précédent</button>
+    <button id="resetAll" title="Effacer toutes vos réponses">🗑 Effacer mes réponses</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <span id="saveState"></span>
+  </div>
+  <nav>
+    <button data-p="p1" class="on">1. Documents</button>
+    <button data-p="p2">2. Outils</button>
+    <button data-p="p3">3. Questions</button>
+  </nav>
+</header>
+
+
+<div class="page on" id="p1">
+  <section>
+    <h2>Objectif</h2>
+    <p>Savoir passer d’une unité d’énergie à une autre, relier énergie et puissance, et situer des objets du quotidien, des moteurs et des centrales sur une échelle d’ordres de grandeur.</p>
+    <p class="hint">Les conversions et les résultats s’écrivent avec des puissances de 10, sous la forme aEn (exemple : 250 mL = 250E-3 L). Pensez à cliquer sur « Enregistrer » avant de quitter.</p>
+  </section>
+  <section>
+    <h2>Document 1 – Unités</h2>
+    <div class="def"><b>Énergie.</b> Le joule (J) est l’unité du Système international. 1 Wh = 3 600 J ; 1 kWh = 3,6 MJ. La tonne équivalent pétrole (tep) vaut 41,868 GJ, soit environ 11,63 MWh.</div>
+    <div class="def"><b>Puissance.</b> Le watt (W) est l’unité de puissance : 1 W = 1 J par seconde. L’énergie échangée pendant une durée Δt à puissance P constante est E = P × Δt.</div>
+    <div class="def"><b>Préfixes.</b> k = 10³ ; M = 10⁶ ; G = 10⁹ ; T = 10¹² ; E (exa) = 10¹⁸. Une année compte 8 760 h.</div>
+  </section>
+  <section>
+    <h2>Document 2 – Puissances (ordres de grandeur)</h2>
+    <div class="tw"><table id="tPow"></table></div>
+  </section>
+  <section>
+    <h2>Document 3 – Énergies (ordres de grandeur)</h2>
+    <div class="tw"><table id="tEne"></table></div>
+  </section>
+</div>
+
+<div class="page" id="p2">
+  <section>
+    <h2>Outil 1 – Convertisseur d’énergie</h2>
+    <p class="hint" style="margin-top:0">Saisissez une valeur (exemples acceptés : 450 ou 1,5E8) et choisissez son unité.</p>
+    <div class="row">
+      <input id="cvIn" type="text" value="1" style="width:150px" aria-label="Valeur à convertir">
+      <select id="cvUnit" aria-label="Unité"></select>
+    </div>
+    <div class="tw"><table id="cvOut"></table></div>
+  </section>
+  <section>
+    <h2>Outil 2 – Calcul de E = P × Δt</h2>
+    <div class="row">
+      <label for="ptV">P =</label><input id="ptV" type="text" value="1" style="width:110px">
+      <select id="ptU"><option value="1">W</option><option value="1e3" selected>kW</option><option value="1e6">MW</option><option value="1e9">GW</option></select>
+      <label for="dtV">Δt =</label><input id="dtV" type="text" value="1" style="width:110px">
+      <select id="dtU"><option value="1">s</option><option value="60">min</option><option value="3600" selected>h</option><option value="86400">jour</option><option value="31536000">an (8 760 h)</option></select>
+    </div>
+    <div class="tw"><table id="ptOut"></table></div>
+  </section>
+  <section>
+    <h2>Échelle des puissances (en W, échelle logarithmique)</h2>
+    <p class="hint" style="margin-top:0">Chaque graduation correspond à une puissance multipliée par 10 (une « décade »). Faites défiler horizontalement si besoin.</p>
+    <div class="tw"><svg id="axis" viewBox="0 0 1000 230" style="min-width:900px;width:100%;height:auto" role="img" aria-label="Échelle logarithmique des puissances"></svg></div>
+  </section>
+</div>
+
+<div class="page" id="p3">
+  <div id="qs"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const TP_ID = 'es-term-2.3_unites_ordres_grandeur', TP_VERSION = 1;
+const $ = id => document.getElementById(id);
+const nf = (x, d=0) => new Intl.NumberFormat('fr-FR', {maximumFractionDigits:d, minimumFractionDigits:d}).format(x);
+
+const POW = [
+  ['Ampoule LED','LED','10 W',10],
+  ['Corps humain au repos','Corps humain','100 W',100],
+  ['Grille-pain','Grille-pain','1 kW',1e3],
+  ['Radiateur électrique','Radiateur','2 kW',2e3],
+  ['Moteur de voiture','Voiture','100 kW',1e5],
+  ['Grande éolienne terrestre','Éolienne','3 MW',3e6],
+  ['TGV à pleine puissance','TGV','10 MW',1e7],
+  ['Tranche de centrale nucléaire','Tranche nucléaire','1 GW',1e9],
+  ['Puissance solaire interceptée par la Terre','Soleil → Terre','1,7E17 W',1.7e17]
+];
+const ENE = [
+  ['Batterie de smartphone','15 Wh'],
+  ['Plein d’essence (40 L)','360 kWh'],
+  ['Consommation électrique annuelle d’un foyer','4 700 kWh'],
+  ['Consommation d’électricité annuelle de la France','450 TWh'],
+  ['Consommation mondiale d’énergie primaire par an','600 EJ']
+];
+const UN = {J:1,kJ:1e3,MJ:1e6,GJ:1e9,TJ:1e12,EJ:1e18,Wh:3600,kWh:3.6e6,MWh:3.6e9,GWh:3.6e12,TWh:3.6e15,tep:4.1868e10,Mtep:4.1868e16};
+
+const QUESTIONS = [
+  {n:1, pts:4, comp:'Utiliser les différentes unités d’énergie', titre:'Conversions',
+   enonce:'<p>Effectuer les conversions suivantes. Les résultats s’écrivent sous la forme aEn avec deux chiffres significatifs (exemple de format : 4,5.10<sup>3</sup> = 4,5E3).</p>',
+   champs:[
+     {id:'q1_a',label:'45 kWh en J',k:'line'},
+     {id:'q1_b',label:'3 tep en kWh',k:'line'},
+     {id:'q1_c',label:'120 MJ en kWh',k:'line'},
+     {id:'q1_d',label:'450 TWh en J',k:'line'}]},
+  {n:2, pts:3, comp:'Relier énergie et puissance', titre:'Énergie consommée par un radiateur',
+   enonce:'<p>Un radiateur électrique de 2 kW fonctionne 8 h par jour pendant 30 jours. Calculer l’énergie électrique consommée, exprimée dans trois unités. Les résultats s’écrivent sous la forme aEn avec deux chiffres significatifs.</p>',
+   champs:[
+     {id:'q2_kwh',label:'Énergie en kWh',k:'line'},
+     {id:'q2_mj',label:'Énergie en MJ',k:'line'},
+     {id:'q2_tep',label:'Énergie en tep',k:'line'}]},
+  {n:3, pts:3, comp:'Comparer des ordres de grandeur', titre:'Rapports de puissances',
+   enonce:'<p>À l’aide du document 2, répondre aux questions suivantes. Les rapports s’écrivent sous la forme d’une puissance de 10.</p>',
+   champs:[
+     {id:'q3_a',label:'Combien de grille-pain faut-il pour égaler la puissance d’une tranche nucléaire ?',k:'line'},
+     {id:'q3_b',label:'Combien de corps humains au repos faut-il pour égaler cette puissance ?',k:'line'},
+     {id:'q3_c',label:'Combien de décades séparent la puissance d’une ampoule LED de celle d’un moteur de voiture ?',k:'line'}]},
+  {n:4, pts:4, comp:'Exploiter des données à l’échelle individuelle', titre:'Puissance moyenne d’un foyer',
+   enonce:'<p>Un foyer consomme 4 700 kWh d’électricité par an (document 3). Calculer la puissance électrique moyenne correspondante, puis la comparer à la puissance du corps humain au repos.</p>',
+   champs:[
+     {id:'q4_calcul',label:'Démarche et calculs',k:'area'},
+     {id:'q4_p',label:'Puissance moyenne en W (écrite avec une puissance de 10)',k:'line'},
+     {id:'q4_comp',label:'Comparaison avec le corps humain et interprétation',k:'area'}]},
+  {n:5, pts:3, comp:'Exploiter des données à l’échelle nationale', titre:'Consommation de la France',
+   enonce:'<p>La France consomme environ 450 TWh d’électricité par an (document 3). Calculer la puissance moyenne appelée, en GW. Combien de tranches nucléaires de 1 GW cela représente-t-il, en première approche ?</p>',
+   champs:[
+     {id:'q5_p',label:'Puissance moyenne en GW (avec le calcul)',k:'line'},
+     {id:'q5_n',label:'Nombre de tranches équivalentes',k:'line'}]},
+  {n:6, pts:3, comp:'Esprit critique', titre:'Relever une erreur',
+   enonce:'<p>Un article indique : « Cette éolienne de 3 MW produit 3 MW par an. » Relever l’erreur, la corriger, puis calculer l’énergie produite en un an si l’éolienne fonctionnait en permanence à sa puissance de 3 MW.</p>',
+   champs:[
+     {id:'q6_err',label:'Erreur relevée et correction',k:'area'},
+     {id:'q6_e',label:'Énergie produite en un an, en MWh (avec le calcul)',k:'line'}]}
+];
+
+// ---------- Mise en forme scientifique ----------
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function sci(x){
+  if (!isFinite(x)) return '–';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  m = Math.round(m * 1000) / 1000;
+  if (Math.abs(m) >= 10) { m /= 10; e++; }
+  const ms = String(m).replace('.', ',');
+  return e === 0 ? ms : ms + 'E' + e;
+}
+function parseNum(s){
+  s = String(s).trim().replace(/\s/g, '').replace(',', '.');
+  let m = s.match(/^([+-]?\d*\.?\d+)(?:[x×*]|\.)10\^?\(?([+-]?\d+)\)?$/);
+  if (m) return parseFloat(m[1]) * Math.pow(10, parseInt(m[2], 10));
+  const v = Number(s);
+  return isFinite(v) ? v : NaN;
+}
+
+// ---------- Documents ----------
+$('tPow').innerHTML = '<tr><th>Système</th><th class="n">Puissance</th></tr>' + POW.map(p=>'<tr><td>'+p[0]+'</td><td class="n">'+p[2]+'</td></tr>').join('');
+$('tEne').innerHTML = '<tr><th>Situation</th><th class="n">Énergie</th></tr>' + ENE.map(p=>'<tr><td>'+p[0]+'</td><td class="n">'+p[1]+'</td></tr>').join('');
+
+// ---------- Outil 1 : convertisseur ----------
+$('cvUnit').innerHTML = Object.keys(UN).map(u=>'<option'+(u==='kWh'?' selected':'')+'>'+u+'</option>').join('');
+function conv(){
+  const v = parseNum($('cvIn').value), u = $('cvUnit').value;
+  if (!isFinite(v)) { $('cvOut').innerHTML = '<tr><td>Valeur non reconnue.</td></tr>'; return; }
+  const j = v * UN[u];
+  $('cvOut').innerHTML = '<tr><th>Unité</th><th class="n">Valeur</th></tr>' + Object.keys(UN).map(k=>'<tr><td>'+k+'</td><td class="n res">'+sci(j / UN[k])+'</td></tr>').join('');
+}
+$('cvIn').addEventListener('input', conv); $('cvUnit').addEventListener('change', conv);
+
+// ---------- Outil 2 : E = P × Δt ----------
+function pt(){
+  const p = parseNum($('ptV').value) * parseFloat($('ptU').value);
+  const t = parseNum($('dtV').value) * parseFloat($('dtU').value);
+  if (!isFinite(p) || !isFinite(t)) { $('ptOut').innerHTML = '<tr><td>Valeur non reconnue.</td></tr>'; return; }
+  const e = p * t;
+  $('ptOut').innerHTML = '<tr><th>Énergie E</th><th class="n">Valeur</th></tr>' +
+    [['J',1],['kWh',3.6e6],['MWh',3.6e9],['tep',4.1868e10]].map(a=>'<tr><td>'+a[0]+'</td><td class="n res">'+sci(e/a[1])+'</td></tr>').join('');
+}
+['ptV','dtV'].forEach(i=>$(i).addEventListener('input', pt)); ['ptU','dtU'].forEach(i=>$(i).addEventListener('change', pt));
+
+// ---------- Échelle logarithmique ----------
+function drawAxis(){
+  const X0 = 30, W = 940, EMAX = 18, y0 = 115;
+  const X = e => X0 + e / EMAX * W;
+  let s = '<line x1="'+X(0)+'" y1="'+y0+'" x2="'+X(EMAX)+'" y2="'+y0+'" stroke="var(--ink)" stroke-width="2"/>';
+  for (let e = 0; e <= EMAX; e++) {
+    s += '<line x1="'+X(e)+'" y1="'+(y0-5)+'" x2="'+X(e)+'" y2="'+(y0+5)+'" stroke="var(--ink)"/>';
+    s += '<text x="'+X(e)+'" y="'+(y0+20)+'" text-anchor="middle" font-size="11" fill="var(--muted)">10'+String(e).split('').map(c=>SUP[+c]).join('')+'</text>';
+  }
+  POW.forEach((p, i) => {
+    const e = Math.log10(p[3]), x = X(e), up = i % 2 === 0, tier = Math.floor(i / 2) % 3;
+    const ly = up ? y0 - 24 - tier * 26 : y0 + 46 + tier * 26;
+    const anchor = (i === POW.length - 1) ? 'end' : 'middle';
+    s += '<line x1="'+x+'" y1="'+y0+'" x2="'+x+'" y2="'+(up ? ly + 4 : ly - 12)+'" stroke="var(--accent)" stroke-dasharray="3 3"/>';
+    s += '<circle cx="'+x+'" cy="'+y0+'" r="5" fill="var(--accent)"/>';
+    s += '<text x="'+x+'" y="'+ly+'" text-anchor="'+anchor+'" font-size="12" font-weight="600" fill="var(--ink)">'+p[1]+'</text>';
+  });
+  $('axis').innerHTML = s;
+}
+
+function after(){}
+function INIT(){ conv(); pt(); drawAxis(); }
+
+// Rendu des questions
+function renderQuestions(){
+  $('qs').innerHTML = QUESTIONS.map(q =>
+    '<section class="q"><div class="meta"><h3>Question '+q.n+' – '+q.titre+'</h3><span class="pts">'+q.pts+' pt'+(q.pts>1?'s':'')+'</span><span class="comp">'+q.comp+'</span></div>' + q.enonce + (q.avant||'') +
+    q.champs.filter(f=>!f.hidden).map(f => {
+      const lab = '<label for="'+f.id+'">'+f.label+'</label>';
+      if (f.k==='area') return lab+'<textarea id="'+f.id+'" rows="'+(f.rows||4)+'"></textarea>';
+      return lab+'<input class="wide'+(f.k==='eq'?' eq':'')+'" type="text" id="'+f.id+'" autocomplete="off">';
+    }).join('') + (q.apres||'') + '</section>').join('');
+}
+
+// Onglets
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+  window.scrollTo(0, 0);
+});
+
+// ================= Enregistrement, import, effacement =================
+// Pas de sauvegarde automatique ni de localStorage : les réponses ne sont conservées que par « Enregistrer ».
+const fieldList = () => {
+  const L = [];
+  QUESTIONS.forEach(q => q.champs.forEach(f => L.push({id:f.id, intitule:'Q'+q.n+' – '+f.label, el:$(f.id)})));
+  return L;
+};
+const readField = el => el.value;
+const writeField = (f, v) => { f.el.value = v == null ? '' : String(v); };
+const hasAnswers = () => fieldList().some(f => f.el.value !== '');
+
+function askConfirm(msg, okLabel) {
+  return new Promise(res => {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+    o.innerHTML = '<div role="alertdialog" aria-modal="true" style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:420px;font-size:15px;line-height:1.45"><p style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-r="0">Annuler</button><button type="button" data-r="1" class="primary"></button></div></div>';
+    o.querySelector('p').textContent = msg; o.querySelector('[data-r="1"]').textContent = okLabel;
+    const end = v => { document.removeEventListener('keydown', onKey, true); o.remove(); res(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); end(false); } };
+    o.addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) end(b.dataset.r === '1'); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(o); o.querySelector('[data-r="0"]').focus();
+  });
+}
+
+// Date et heure d'Europe/Paris, au format ISO 8601 avec décalage horaire
+function parisNow() {
+  const now = new Date();
+  const f = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(now).map(x => [x.type, x.value]));
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  const off = Math.round((asUTC - Math.floor(now.getTime() / 1000) * 1000) / 60000);
+  const a = Math.abs(off), pad = n => String(n).padStart(2, '0');
+  return { iso: `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off < 0 ? '-' : '+'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`, jour: `${p.year}-${p.month}-${p.day}`, hm: p.hour + p.minute };
+}
+
+function setupSave() {
+  const st = $('saveState'), poste = $('poste');
+  const say = (html, warn) => { st.className = warn ? 'warn' : ''; st.innerHTML = html; };
+  const bandeau = $('bandeau');
+  const cacher = () => { bandeau.classList.remove('on'); poste.classList.remove('manquant'); };
+  $('bandeauFermer').onclick = cacher;
+  poste.addEventListener('input', () => { poste.value = poste.value.toUpperCase().replace(/[^0-9A-Z]/g, '').match(/^(\d+[A-Z]?)?/)[0].slice(0, 4); if (poste.value) cacher(); });
+  const PICK = { id: 'eval-es-2-3', startIn: 'documents', types: [{ description: 'Réponses (JSON)', accept: { 'application/json': ['.json'] } }] };
+
+  $('saveFile').onclick = async () => {
+    const pn = poste.value.trim();
+    if (!pn) { say(''); bandeau.classList.add('on'); poste.classList.add('manquant'); poste.focus({ preventScroll: true }); return; }
+    cacher();
+    const t = parisNow();
+    const data = { identifiant_tp: TP_ID, version: TP_VERSION, numero_tp: '', numero_poste: pn, date_heure: t.iso,
+      reponses: fieldList().map(f => ({ id: f.id, intitule: f.intitule, reponse: readField(f.el) })) };
+    const fname = `poste${pn}_${t.jour}_${t.hm}.json`;
+    const text = JSON.stringify(data, null, 2);
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker(Object.assign({ suggestedName: fname }, PICK));
+        const w = await h.createWritable(); await w.write(text); await w.close();
+        say('✓ Enregistré dans le fichier « ' + h.name + ' ».'); return;
+      } catch (e) {
+        if (e.name === 'AbortError') { say('Enregistrement annulé.'); return; }
+        console.warn(e);
+      }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = fname;
+    document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
+    say('✓ Fichier « ' + fname + ' » téléchargé (dossier de téléchargements du navigateur).');
+  };
+
+  const loadFile = async f => {
+    let d; try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !Array.isArray(d.reponses)) { say('Ce fichier n’est pas un fichier de réponses de cette activité : import refusé.', true); return; }
+    if (d.identifiant_tp !== TP_ID) { say('Ce fichier a été enregistré dans une autre activité : import refusé.', true); return; }
+    if (d.version !== TP_VERSION) { say('Ce fichier a été enregistré avec une autre version de cette activité : import refusé.', true); return; }
+    if (hasAnswers() && !(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?', 'Importer'))) { say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
+    const map = new Map(d.reponses.map(r => [r.id, r.reponse]));
+    fieldList().forEach(x => writeField(x, map.get(x.id)));
+    after();
+    say('✓ Réponses du fichier « ' + f.name + ' » importées.');
+  };
+  const fi = $('fileIn');
+  fi.onchange = () => { if (fi.files[0]) loadFile(fi.files[0]); fi.value = ''; };
+  $('openFile').onclick = async () => {
+    if (window.showOpenFilePicker) {
+      try { const [h] = await window.showOpenFilePicker(PICK); return loadFile(await h.getFile()); }
+      catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+    }
+    fi.click();
+  };
+
+  $('resetAll').onclick = async () => {
+    if (!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer'))) return;
+    fieldList().forEach(f => writeField(f, ''));
+    after();
+    say('Réponses effacées.');
+  };
+}
+
+renderQuestions();
+INIT();
+setupSave();
+})();
+</script>
+</body>
+</html>
