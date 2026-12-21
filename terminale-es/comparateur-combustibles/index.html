@@ -53,7 +53,9 @@ td input{width:100%;min-width:90px}
 .pal{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .pal button{padding:3px 9px;min-width:34px;font-size:15px}
 .cbar{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14px;margin:6px 0}
-.cbar .b{height:22px;background:var(--accent);border-radius:4px;min-width:2px;color:#fff;font-size:12px;padding:2px 6px;white-space:nowrap}
+.cbar .cv{display:flex;align-items:center;gap:8px;min-width:0}
+.cbar .b{height:22px;background:var(--accent);border-radius:4px;min-width:2px;flex:0 1 auto}
+.cbar .cv span{font-size:13px;white-space:nowrap;color:inherit}
 .savebar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}
 .savebar input.court{width:5em;text-align:center}
 .savebar button{padding:5px 10px;font-size:14px}
@@ -103,15 +105,6 @@ header .savebar{margin-top:10px}
       <span style="white-space:nowrap"><i>n</i> = <i>m</i> / <i>M</i></span>, soit <span style="white-space:nowrap"><i>m</i> = <i>n</i> × <i>M</i></span>.
      </div>
     <div class="def"><b>Masses molaires moléculaires.</b> M(CO₂) = 44 g/mol ; M(H₂O) = 18 g/mol. Celles des combustibles figurent dans le document 1.</div>
-    <div class="def"><b>Exemple de méthode : l’éthane C₂H₆</b> (il ne figure pas dans le document 1). On cherche la masse de CO₂ émise par kilogramme d’éthane brûlé, puis par kWh d’énergie libérée. L’énergie libérée est de 48 MJ par kg d’éthane et sa masse molaire est M(C₂H₆) = 30 g/mol. On brûle 1 kg d’éthane : 1 kg = 1,00.10<sup>3</sup> g.
-      <ul style="margin:6px 0 0 20px;padding:0">
-        <li>Calculer la quantité de matière d’éthane : <i>n</i>(C₂H₆) = <i>m</i> / <i>M</i> = 1,00.10<sup>3</sup> / 30 = 33,3 mol.</li>
-        <li>Écrire l’équation ajustée : 2 C₂H₆ + 7 O₂ → 4 CO₂ + 6 H₂O. Deux moles de C₂H₆ donnent quatre moles de CO₂, donc <i>n</i>(CO₂) = (4 / 2) × <i>n</i>(C₂H₆) = 2 × <i>n</i>(C₂H₆).</li>
-        <li>Calculer la quantité de matière de CO₂ formé : <i>n</i>(CO₂) = 2 × 33,3 = 66,7 mol.</li>
-        <li>Calculer la masse de CO₂ émise par kilogramme d’éthane : <i>m</i>(CO₂) = <i>n</i> × <i>M</i> = 66,7 × 44 = 2,93.10<sup>3</sup> g = 2,93 kg.</li>
-        <li>Convertir l’énergie libérée par 1 kg d’éthane en kWh : 48 MJ = 48 / 3,6 = 13,3 kWh.</li>
-        <li>Calculer la masse de CO₂ émise par kWh : 2,93.10<sup>3</sup> / 13,3 = 2,20.10<sup>2</sup> g, soit 220 g de CO₂ par kWh.</li>
-      </ul></div>
     <div class="def"><b>Unités.</b> 1 kWh = 3,6 MJ.</div>
     <div class="def"><b>Rendement d’une centrale thermique</b> : rapport entre l’énergie électrique produite et l’énergie thermique libérée par le combustible, soit <span style="white-space:nowrap">η = <i>E</i><sub>électrique</sub> / <i>E</i><sub>thermique</sub></span>. Ordres de grandeur : centrale à charbon 40 % ; centrale à gaz moderne 55 %.</div>
   </section>
@@ -142,8 +135,10 @@ const COMB = [
   {id:'h2',  nom:'Dihydrogène',       f:'H₂',     M:2,   mj:120, note:'Vecteur énergétique'}
 ];
 const CARB = COMB.filter(c => c.id !== 'h2');
+const CARB4 = CARB.filter(c => c.id !== 'c4'); // le butane est traité en exemple (question 2)
+const C_EXEMPLE_KWH = 237; // g de CO₂ par kWh, valeur de l’exemple (butane)
 
-const ROWS = CARB.map(c =>
+const ROWS = CARB4.map(c =>
   '<tr><td><b>'+c.nom+'</b> ('+c.f+')</td><td><input type="text" id="q2_'+c.id+'_kg" autocomplete="off" aria-label="Masse de CO₂ par kg de '+c.nom+'"></td><td><input type="text" id="q2_'+c.id+'_kwh" autocomplete="off" aria-label="Masse de CO₂ par kWh pour '+c.nom+'"></td></tr>').join('');
 
 const PAL = ['→','+','₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'];
@@ -154,20 +149,20 @@ const QUESTIONS = [
    avant:'<div class="pal" id="pal" aria-label="Palette de symboles"></div><p class="hint">Cliquez dans un champ d’équation, puis sur un bouton de la palette pour insérer un symbole à l’endroit du curseur.</p>',
    champs:COMB.filter(c => !['c','ch4','c4'].includes(c.id)).map(c => ({id:'q1_'+c.id, label:'Combustion de '+c.nom.toLowerCase()+' ('+c.f+')', k:'eq'}))},
   {n:2, pts:6, comp:'Comparer la masse de CO₂ produite par unité d’énergie', titre:'CO₂ émis par kilogramme et par kWh',
-   enonce:'<p>Pour chaque combustible carboné, déterminer à partir de l’équation de combustion :</p><ul><li>la masse de CO₂ émise par kilogramme de combustible brûlé, en kg ;</li><li>la masse de CO₂ émise par kWh d’énergie libérée, en g.</li></ul>',
+   enonce:'<p>Le cas du butane est traité en exemple ci-dessous. Pour chacun des quatre autres combustibles carbonés, déterminer à partir de l’équation de combustion :</p><ul><li>la masse de CO₂ émise par kilogramme de combustible brûlé, en kg ;</li><li>la masse de CO₂ émise par kWh d’énergie libérée, en g.</li></ul><div class="def"><b>Exemple de méthode : le butane C₄H₁₀.</b> On cherche la masse de CO₂ émise par kilogramme de butane brûlé, puis par kWh d’énergie libérée. D’après le document 1, la masse molaire est M(C₄H₁₀) = 58 g/mol et l’énergie libérée est de 46 MJ par kg. On brûle 1 kg de butane : 1 kg = 1,00.10<sup>3</sup> g.<ul style="margin:6px 0 0 20px;padding:0"><li>Calculer la quantité de matière de butane : <i>n</i>(C₄H₁₀) = <i>m</i> / <i>M</i> = 1,00.10<sup>3</sup> / 58 = 17,2 mol.</li><li>Utiliser l’équation ajustée de la question 1 : 2 C₄H₁₀ + 13 O₂ → 8 CO₂ + 10 H₂O. Deux moles de C₄H₁₀ donnent huit moles de CO₂, donc <i>n</i>(CO₂) = (8 / 2) × <i>n</i>(C₄H₁₀) = 4 × <i>n</i>(C₄H₁₀) = 4 × 17,2 = 68,8 mol.</li><li>Calculer la masse de CO₂ émise par kilogramme de butane : <i>m</i>(CO₂) = <i>n</i> × <i>M</i> = 68,8 × 44 = 3,03.10<sup>3</sup> g = 3,03 kg.</li><li>Convertir l’énergie libérée par 1 kg de butane en kWh : 46 MJ = 46 / 3,6 = 12,8 kWh.</li><li>Calculer la masse de CO₂ émise par kWh : 3,03.10<sup>3</sup> / 12,8 = 2,37.10<sup>2</sup> g, soit 237 g de CO₂ par kWh.</li></ul></div>',
    avant:'<div class="tw"><table><tr><th>Combustible</th><th>CO₂ émis par kg de combustible (kg)</th><th>CO₂ émis par kWh libéré (g)</th></tr>'+ROWS+'</table></div>',
    apres:'<h3 style="margin-top:14px">Votre comparaison</h3><div id="chart"></div>',
-   champs:CARB.flatMap(c => [
+   champs:CARB4.flatMap(c => [
      {id:'q2_'+c.id+'_kg',  label:c.nom+' – CO₂ par kg (kg)', k:'line', hidden:true},
      {id:'q2_'+c.id+'_kwh', label:c.nom+' – CO₂ par kWh (g)', k:'line', hidden:true}])},
   {n:3, pts:2, comp:'Interpréter', titre:'Classement',
    enonce:'<p>Classer les cinq combustibles carbonés du moins au plus émetteur de CO₂ par kWh. Relier le classement à la composition des molécules (proportion d’atomes d’hydrogène par rapport aux atomes de carbone).</p>',
    champs:[{id:'q3',label:'Classement et explication',k:'area',rows:5}]},
   {n:4, pts:3, comp:'Rendement, variation relative', titre:'De la chaleur à l’électricité',
-   enonce:'<p>Une centrale ne transforme qu’une partie de l’énergie libérée en électricité (document 2). Le cas de la centrale à charbon est traité en exemple ci-dessous. En utilisant vos valeurs de la question 2, calculer de la même façon la masse de CO₂ émise par kWh d’énergie <b>électrique</b> pour une centrale à gaz naturel (rendement 55 %), puis la variation relative des émissions quand on passe du charbon au gaz.</p>' +
+   enonce:'<p>Une centrale ne transforme qu’une partie de l’énergie libérée en électricité (document 2). Le cas de la centrale à charbon est traité en exemple ci-dessous. En utilisant vos valeurs de la question 2 (et celle de l’exemple pour le carbone), calculer de la même façon la masse de CO₂ émise par kWh d’énergie <b>électrique</b> pour une centrale à gaz naturel (rendement 55 %), puis la variation relative des émissions quand on passe du charbon au gaz.</p>' +
      '<div class="def"><b>Exemple : la centrale à charbon (rendement 40 %).</b> On cherche la masse de CO₂ émise pour produire 1 kWh d’énergie électrique.<ul style="margin:6px 0 0 20px;padding:0">' +
      '<li>Calculer l’énergie que la centrale doit libérer : η = <i>E</i><sub>électrique</sub> / <i>E</i><sub>thermique</sub>, donc <i>E</i><sub>thermique</sub> = <i>E</i><sub>électrique</sub> / η = 1 / 0,40 = 2,5 kWh. La centrale doit libérer 2,5 kWh pour fournir 1 kWh d’électricité : le reste est perdu sous forme de chaleur.</li>' +
-     '<li>Utiliser la question 2 : le carbone émet 4,00.10<sup>2</sup> g de CO₂ par kWh libéré.</li>' +
+     '<li>Utiliser la valeur de la question 2 pour le carbone : 4,00.10<sup>2</sup> g de CO₂ par kWh libéré.</li>' +
      '<li>Calculer la masse de CO₂ émise : 2,5 × 4,00.10<sup>2</sup> = 1,00.10<sup>3</sup> g de CO₂ par kWh d’énergie électrique.</li></ul></div>',
    champs:[
      {id:'q4_gaz',label:'Centrale à gaz (g de CO₂ par kWh électrique, avec le calcul)',k:'line'},
@@ -203,17 +198,18 @@ function palette(){
 // ---------- Comparaison graphique des valeurs saisies ----------
 const num = s => { const v = parseFloat(String(s).replace(/\s/g,'').replace(',', '.')); return isFinite(v) ? v : NaN; };
 function chart(){
-  const rows = CARB.map(c => ({nom:c.nom, v:num($('q2_'+c.id+'_kwh').value)})).filter(r => isFinite(r.v) && r.v >= 0);
+  const rows = CARB4.map(c => ({nom:c.nom, v:num($('q2_'+c.id+'_kwh').value)})).filter(r => isFinite(r.v) && r.v >= 0);
   const box = $('chart');
   if (!rows.length) { box.innerHTML = '<p class="hint">Les valeurs que vous saisissez dans la dernière colonne du tableau s’affichent ici sous forme de diagramme.</p>'; return; }
+  rows.push({nom:'Butane – exemple', v:C_EXEMPLE_KWH});
   rows.sort((a,b) => b.v - a.v);
   const mx = Math.max.apply(null, rows.map(r => r.v)) || 1;
-  box.innerHTML = rows.map(r => '<div class="cbar"><div>'+r.nom+'</div><div class="b" style="width:'+Math.max(2, r.v/mx*100)+'%">'+nf(r.v, 0)+' g/kWh</div></div>').join('');
+  box.innerHTML = rows.map(r => '<div class="cbar"><div>'+r.nom+'</div><div class="cv"><div class="b" style="width:'+Math.max(1, r.v/mx*70)+'%"></div><span>'+nf(r.v, 0)+' g/kWh</span></div></div>').join('');
 }
 function after(){ chart(); }
 function INIT(){
   palette();
-  CARB.forEach(c => $('q2_'+c.id+'_kwh').addEventListener('input', chart));
+  CARB4.forEach(c => $('q2_'+c.id+'_kwh').addEventListener('input', chart));
   chart();
 }
 
