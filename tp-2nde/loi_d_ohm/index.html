@@ -29,11 +29,12 @@ header .t span{color:var(--mute);font-size:14px}
 .intro{max-width:70ch;margin:0;color:var(--mute)}
 .prob{font-weight:600;margin:.6em 0 0}
 .introband{padding-bottom:0}
-nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
-nav a{flex:none;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;padding:10px 14px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+nav a{flex:0 1 auto;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;padding:10px 14px;font-weight:600}
 nav a[aria-current=true]{color:var(--ink);border-bottom-color:var(--accent)}
 .grp{color:var(--mute);font-size:13px}
 .noflow .flow{display:none}
+.notice{max-width:900px}.notice li{margin:6px 0}.notice .ico{vertical-align:middle;max-width:100%}
 .savebar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}
 .savebar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:230px}
 .savebar button{padding:5px 10px;font-size:14px}
@@ -121,7 +122,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
     <span id="etat" role="status"></span>
     <span id="saveState"></span>
   </div>
-  <nav id="nav"><a href="#partie-a">A · Conducteur ohmique</a><a href="#partie-b">B · Diode électroluminescente</a><a href="#conclusion">C · Conclusion</a></nav>
+  <nav id="nav"><a href="#partie-a">A · Conducteur ohmique</a><a href="#partie-b">B · Diode électroluminescente</a><a href="#conclusion">C · Conclusion</a><a href="#annexe">Annexe · Comment tracer un graphe dans LatisPro</a></nav>
 </header>
 <div class="band introband"><div class="wrap">
 <p class="intro">Chaque dipôle est caractérisé par une représentation graphique <i>I</i> = f(<i>U</i>) ou <i>U</i> = f(<i>I</i>) : c’est sa caractéristique, sorte de « carte d’identité » du composant. Ici, le montage est simulé : règle le générateur, relève les mesures, trace et modélise.</p>
@@ -283,6 +284,26 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 <div class="q" style="margin-top:16px"><textarea id="qC" aria-label="Conclusion"></textarea></div>
 </div></section>
 
+<!-- ================= ANNEXE ================= -->
+<section id="annexe" class="band" hidden><div class="wrap notice">
+<h2>Comment tracer un graphe dans LatisPro</h2>
+<h3>1. Tracé du graphe <i>U</i><sub>AB</sub> en fonction de <i>I</i> à l’aide du logiciel LatisPro</h3>
+<ol type="a">
+<li>Ouvrir le logiciel situé dans le <i>menu Démarrer</i>. À l’ouverture, cliquer sur le rectangle bleu.</li>
+<li>Enregistrez tout de suite votre fichier sous la forme TP(Numéro)-Poste(Numéro suivi de la lettre A ou B du groupe), dans Documents &gt; Devoirs &gt; hloesel. Exemple : TP12-Poste3A.<br>Au fur et à mesure, on prendra soin d’enregistrer régulièrement son fichier en écrasant la dernière version. En cas de bug du logiciel, le travail ne sera ainsi pas perdu.</li>
+<li>Traitement &gt; Tableur &gt; Variable &gt; Nouvelle : entrer UAB dans Nom et renseigner l’unité.</li>
+<li>Faire de même pour I en ampères (A).</li>
+<li>Entrer les valeurs du tableau dans le tableur (convertir <i>I</i> en A : 10<sup>−3</sup> peut s’écrire e-3).</li>
+<li>Enregistrer votre fichier.</li>
+<li>Fermer le tableur. Cliquer sur <img class="ico" alt="bouton Nouvelle fenêtre graphique" width="69" height="37" src="data:image/png;base64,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">, puis tracer le graphe en glissant UAB dans une fenêtre graphique et I <b><u>sous l’axe horizontal en trait plein</u></b>.</li>
+<li>Les points expérimentaux ne doivent pas être reliés par des segments. Double-cliquer sur UAB dans la liste des courbes et, dans <i>Style</i>, choisir <i>Croix</i>.</li>
+</ol>
+<h3>2. Modélisation du graphe</h3>
+<p>C’est une étape importante. Elle permet de trouver la formule qui relie <i>U</i><sub>AB</sub> et <i>I</i> !</p>
+<div class="q"><p>Traitement &gt; Modélisation : glisser UAB = fct(I) dans « Courbe à modéliser » puis « Choisir un modèle ». Quel modèle correspond le mieux au graphe ? Choisir ce modèle en cliquant dessus puis « Calculer le modèle » : la fonction se superpose au graphe. Cliquer sur <img class="ico" alt="bouton >>" width="23" height="23" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAXCAIAAABvSEP3AAAC9ElEQVR4Xq2UTUgVURTHz7lfb+a9J5kaqVGoKUj2gRQUVLpxEbiKSHQjfSyCpCIKggqiVkEERW2KFkFBqC1alK1KXJgSkqkhYVlJD+wDSXnv+cY3HyfuzPD8IN3YfzN3Zu753f89596DRASrlgCAnp6e1XDq6+s1BQDGJn545CC4CNobAgAhgB6SHukPqF+4Bx4BB8YZ46UlJTHpAPheAMB1rNodWxiSH7msGAkXPAT+YfSjNAwiL5gaUpCoqrwik7EQ9bIryHVd0zQ/fR5VESUEB9CgkGLbdjKZIiIhBPkKcEHuc2NEtG3bdV03SypPSiYB7AWUOTuTyeTl5QmhuYyxgMUYy7ECIhHNzs5ms1khBRccdFpATwKAOduemZlhzBp/PfBTCM658MU5d9JT4yNfLP9VSskYS6fTlmUpqZgIw8OHYzvJZNJxPBlPPD55+mbnYNLziMjzPA+zEwPPrl66P/IrqffiuqlUyrZtITU3MBFSiHTaAIyyPY1Hz7XVTLcfar3y9us0EUVixfuajp1pKnl4/OD+G/0BOth1rgjhCBFjsZjvOV5cVd3Qern9/K67Z291Zz3OZXRN0cbtB6496uyoftFy4slvw2CMSanNLKp0TkRTQ11vhr8N9U4WXrx3oSaqiJzpxNjI+3fdL3smdp/qeFCRSCQmF9RxvkZcMB+cHnr6vH8yXVTbcrtts+GzM3++93e9Go9UHrl+p2yNmUqlgqxzxnNrh5a475CxSMnW+ubD5fkLzoiKrtvZ2NywaX3ED0LEoIL6CmCYkJAilTJNkzFjw7aqJYdNxNeWxvJzZ49zbpqmUkpJgSw86CHMUDIej+cyr/0uKAH6yv2NRqMaZEaYCCmhF6Vkfr5eMIhHxOX6julLSBGR0l6yo8KCgt6+PkDGAP1b/e+brbsFAHmklBkzo8nZzKJK762rsywLEVgwcTElQCKQpzsNIqFSKmIaU9Mziyijw4MrN4SVpfNSWVm5GoS2+V+69/yNWo3+Ape9N/P6CJaJAAAAAElFTkSuQmCC"> afin de faire apparaître la formule reliant <i>U</i><sub>AB</sub> et <i>I</i>.</p></div>
+<p><b>Pensez à enregistrer la dernière version de votre fichier.</b></p>
+</div></section>
+
 <footer class="band"><div class="wrap">Simulation : les valeurs « mesurées » sont calculées à partir d’un modèle réaliste (petites imprécisions incluses), elles ne remplacent pas les mesures du jour en salle de TP.</div></footer>
 
 <script>
@@ -293,7 +314,7 @@ const noise=(x,p)=>x*(1+(Math.random()*2-1)*p);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- navigation ---------- */
-const views=['partie-a','partie-b','conclusion'];
+const views=['partie-a','partie-b','conclusion','annexe'];
 function route(){const h=location.hash.slice(1);const v=views.includes(h)?h:'partie-a';
  views.forEach(x=>$(x).hidden=x!==v);
  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));
