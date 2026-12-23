@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP – Tracé de caractéristiques</title>
+<style>
+/* VOICE: a calm lab bench, precise and friendly for seconde students.
+   IDEA: the lab notebook on graph paper beside the real circuit and two multimeters.
+   PICTURE: the live circuit diagram, with current flowing as red dots and a glowing LED.
+   COLOUR and TYPE: white graph paper, charcoal ink, wire red accent; LCD greige meters. IBM Plex Sans + Plex Mono.
+   LAYOUT: tabs A / B / C; each part = circuit + meters, then table + graph + model, then questions. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f6,#0e131b);--ink:light-dark(#1b2333,#e6e9ef);--mute:light-dark(#5d677a,#9aa4b5);
+--grid:light-dark(#e4e8ef,#1d2633);--line:light-dark(#d6dce6,#2a3442);--card:light-dark(#ffffff,#161d28);--panel:var(--card);
+--accent:light-dark(#1d4ed8,#3b82f6);--bad:light-dark(#b91c1c,#f87171);--badbg:light-dark(#fee2e2,#3a1414);
+--red:light-dark(#d1203a,#ff5a6e);--redsoft:light-dark(#fde7ea,#3a1a20);
+--lcd:light-dark(#cbd5bd,#28331f);--lcdink:light-dark(#18200f,#d7f0b8);--case:light-dark(#2a2e33,#0b0d0f);
+--wire:light-dark(#22262a,#cfd5da)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px max(5vw,16px) 0}
+header .t{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+h1{font-size:22px;margin:0}
+header .t span{color:var(--mute);font-size:14px}
+.intro{max-width:70ch;margin:0;color:var(--mute)}
+.prob{font-weight:600;margin:.6em 0 0}
+.introband{padding-bottom:0}
+nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;padding:10px 14px;font-weight:600}
+nav a[aria-current=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.grp{color:var(--mute);font-size:13px}
+.noflow .flow{display:none}
+.savebar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}
+.savebar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:230px}
+.savebar button{padding:5px 10px;font-size:14px}
+#saveState{font-size:12px;color:var(--muted)}
+#etat{font-size:14px;font-weight:700;color:var(--bad)}
+header .savebar{margin-top:10px}
+.savebar input.court{width:5em;text-align:center}#saveState.warn{font-size:14px;font-weight:600;color:var(--bad)}
+#bandeau{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:flex-start;gap:12px;padding:14px 18px;background:var(--badbg);color:var(--bad);border-bottom:2px solid var(--bad);border-left:8px solid var(--bad);font-size:17px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#bandeau.on{display:flex}#bandeau .ico{font-size:26px;line-height:1.1}#bandeau .txt{flex:1}#bandeau b{font-weight:700}
+#bandeau button{border:none;background:transparent;color:inherit;font-size:24px;line-height:1;padding:0 6px;cursor:pointer}
+#poste.manquant{border:3px solid var(--bad);background:var(--badbg)}
+.savebar input{width:11em;min-height:36px}.savebar input.court{width:5em}.savebar button{min-height:36px}
+section[hidden]{display:none}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px}
+h3{font-size:20px;margin:28px 0 8px}
+.lead{max-width:72ch;color:var(--mute);margin:0 0 18px}
+.bench{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.circ svg{width:100%;height:auto;display:block}
+.circ text{fill:var(--ink);font:600 15px system-ui,"Segoe UI",sans-serif}
+.circ .sm{font-size:12px;font-weight:500;fill:var(--mute)}
+.w{stroke:var(--wire);stroke-width:2.5;fill:none}
+.comp{fill:var(--card);stroke:var(--wire);stroke-width:2.5}
+.flow{stroke:var(--red);stroke-width:6;stroke-linecap:round;fill:none;stroke-dasharray:.1 18}
+.arr{stroke:var(--red);stroke-width:2.5;fill:none}
+.arrt{fill:var(--red)!important}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dmm{background:var(--case);border-radius:12px;padding:10px 12px 12px;color:#e9ecef}
+.dmm b{font-size:13px;font-weight:600;display:flex;justify-content:space-between}
+.dmm b span{color:#ffcf4a}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:6px;margin-top:8px;padding:8px 10px;text-align:right;font:600 clamp(22px,3vw,30px)/1 ui-monospace,Consolas,Menlo,monospace;white-space:nowrap}
+.lcd small{font-size:14px;margin-left:4px}
+.ctrl{margin-top:14px}
+.ctrl label{font-weight:600;display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,.btn{font:600 15px system-ui,"Segoe UI",sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,nav a:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.pri,button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.big{font:600 22px ui-monospace,Consolas,Menlo,monospace;white-space:nowrap}
+.status{margin-top:10px;font-size:15px;color:var(--mute)}
+.warn{color:var(--red);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap;min-width:52px}
+th{text-align:left;background:var(--grid)}
+td.new{background:var(--redsoft)}
+.fig{position:relative;min-height:340px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px system-ui,"Segoe UI",sans-serif;fill:var(--mute)}
+.model{margin-top:12px;font:600 18px ui-monospace,Consolas,Menlo,monospace;background:var(--grid);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}
+.model span{color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q p{margin:0 0 8px;max-width:75ch}
+.q b{color:var(--red)}
+textarea{width:100%;min-height:76px;font:16px/1.45 system-ui,"Segoe UI",sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:32px}
+details div{background:var(--grid);border-radius:10px;padding:10px 14px;margin-top:6px;max-width:75ch}
+.doc{border-left:4px solid var(--red);padding:6px 14px;margin:0 0 18px;max-width:80ch}
+.obs{margin:8px 0 0;padding-left:20px;font-size:15px}
+.tip{font-size:14px;color:var(--mute);margin-top:8px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.mini{min-height:230px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.bench,.two,.cmp{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.fig{min-height:280px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bandeau" role="alert" aria-live="assertive"><span class="ico" aria-hidden="true">⚠</span><div class="txt"><b>Numéro de poste manquant.</b> Renseignez-le en haut de la page <i>(pour les classes de secondes, ajouter la lettre du groupe (A ou B))</i>. Rien n'a été enregistré.</div><button type="button" id="bandeauFermer" aria-label="Fermer l'avertissement">×</button></div>
+<header>
+  <div class="t"><h1>TP – Tracé de caractéristiques</h1><span>Ondes et signaux · Seconde</span></div>
+  <div class="savebar">
+    <label for="num-tp">Numéro de TP :</label><input class="court" id="num-tp" type="text" inputmode="numeric" maxlength="2" autocomplete="off">
+    <label for="poste">Numéro de poste :</label><input class="court" id="poste" type="text" maxlength="4" autocomplete="off">
+    <span class="grp">(Suivi de A ou B selon le groupe)</span>
+    <button id="saveFile" title="Enregistrer vos réponses dans un fichier">💾 Enregistrer</button>
+    <button id="openFile" title="Recharger un fichier produit par « Enregistrer »">📂 Importer mes réponses enregistrées</button>
+    <button id="resetAll" title="Effacer toutes vos réponses">🗑 Effacer mes réponses</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <span id="etat" role="status"></span>
+    <span id="saveState"></span>
+  </div>
+  <nav id="nav"><a href="#partie-a">A · Conducteur ohmique</a><a href="#partie-b">B · Diode électroluminescente</a><a href="#conclusion">C · Conclusion</a></nav>
+</header>
+<div class="band introband"><div class="wrap">
+<p class="intro">Chaque dipôle est caractérisé par une représentation graphique <i>I</i> = f(<i>U</i>) ou <i>U</i> = f(<i>I</i>) : c’est sa caractéristique, sorte de « carte d’identité » du composant. Ici, le montage est simulé : règle le générateur, relève les mesures, trace et modélise.</p>
+<p class="prob">➜ Comment tracer et exploiter graphiquement la caractéristique d’un dipôle ?</p>
+</div></div>
+
+<!-- ================= PARTIE A ================= -->
+<section id="partie-a" class="band"><div class="wrap">
+<h2>A. Étude d’un conducteur ohmique</h2>
+<p class="lead">Le voltmètre et l’ampèremètre sont réglés en mode continu (⎓). Choisis une tension d’alimentation, en commençant par 3 V, puis relève <i>U</i><sub>AB</sub> et <i>I</i> dans le tableau 1. Recommence pour les tensions supérieures.</p>
+<div class="bench">
+ <div class="panel circ">
+  <svg viewBox="0 0 520 360" role="img" aria-label="Montage : générateur, ampèremètre, conducteur ohmique entre A et B, voltmètre en dérivation">
+   <path id="flowA" class="flow" d="M288 50H440V230H60V50H232"/>
+   <path class="w" d="M60 50H232M288 50H440V104M440 156V230H330M190 230H60V50"/>
+   <path class="w" d="M150 230V310H232M288 310H370V230"/>
+   <circle cx="150" cy="230" r="4.5" fill="var(--wire)"/><circle cx="370" cy="230" r="4.5" fill="var(--wire)"/>
+   <circle class="comp" cx="260" cy="50" r="28"/><text x="260" y="57" text-anchor="middle" style="font-size:22px">G</text>
+   <text x="218" y="26">−</text><text x="294" y="26">+</text>
+   <circle class="comp" cx="440" cy="130" r="26"/><text x="440" y="137" text-anchor="middle" style="font-size:22px">A</text>
+   <text class="sm" x="452" y="100">mA</text><text class="sm" x="452" y="170">COM</text>
+   <rect class="comp" x="190" y="216" width="140" height="28"/><text class="sm" x="260" y="263" text-anchor="middle" id="rLabel">R = 330 Ω</text>
+   <text x="340" y="220">A</text><text x="168" y="220">B</text>
+   <circle class="comp" cx="260" cy="310" r="26"/><text x="260" y="317" text-anchor="middle" style="font-size:22px">V</text>
+   <text class="sm" x="296" y="342">V</text><text class="sm" x="198" y="342">COM</text>
+   <g id="arrA" style="display:none">
+    <path class="arr" d="M440 172V206"/><path class="arrt" d="M432 202L440 216L448 202Z"/><text x="452" y="200" style="fill:var(--red)">I</text>
+    <path class="arr" d="M196 196H312"/><path class="arrt" d="M310 188L324 196L310 204Z"/><text x="244" y="182" style="fill:var(--red)">U<tspan dy="4" style="font-size:11px">AB</tspan></text>
+   </g>
+  </svg>
+  <div class="row"><button id="arrABtn" aria-pressed="false">Afficher le fléchage de I et U<sub>AB</sub></button><button class="flowBtn" aria-pressed="false">Masquer le déplacement du courant</button></div>
+  <p class="tip">Convention récepteur : la flèche de <i>U</i><sub>AB</sub> pointe vers A, en sens inverse du courant <i>I</i>, qui sort par la borne + du générateur.</p>
+ </div>
+ <div>
+  <div class="meters">
+   <div class="dmm"><b>Voltmètre <span>⎓ 20 V</span></b><div class="lcd" id="vA">0.00<small>V</small></div></div>
+   <div class="dmm"><b>Ampèremètre <span>⎓ 200 mA</span></b><div class="lcd" id="iA">0.00<small>mA</small></div></div>
+  </div>
+  <div class="ctrl panel" style="margin-top:12px">
+   <label>Tension d’alimentation du générateur</label>
+   <div class="seg" id="genA"></div>
+   <div class="row"><button class="pri" id="recA" disabled>Relever la mesure</button><button id="undoA">Effacer la dernière</button></div>
+   <p class="status" id="stA">Générateur à l’arrêt.</p>
+  </div>
+ </div>
+</div>
+
+<h3>Tableau 1</h3>
+<div class="scroll"><table id="tabA"></table></div>
+
+<div class="two">
+ <div class="panel">
+  <h3 style="margin-top:0">Tracé de <i>U</i><sub>AB</sub> en fonction de <i>I</i></h3>
+  <div class="fig" id="figA"><svg id="svgA"></svg></div>
+ </div>
+ <div class="panel">
+  <h3 style="margin-top:0">Modélisation</h3>
+  <p class="tip" style="margin-top:0">Comme dans LatisPro : <i>U</i><sub>AB</sub> = fct(<i>I</i>), avec <i>I</i> converti en A. Choisis un modèle adapté puis calcule-le.</p>
+  <div class="seg" id="modA"><button data-m="lin" aria-pressed="true">Linéaire  y = a·x</button><button data-m="aff" aria-pressed="false">Affine  y = a·x + b</button></div>
+  <div class="row"><button class="pri" id="fitA">Calculer le modèle</button></div>
+  <div class="model" id="eqA">U<sub>AB</sub> = … (au moins 3 mesures)</div>
+ </div>
+</div>
+
+<h3>Questions</h3>
+<div class="q"><p><b>A1.</b> Que représente la valeur numérique apparaissant dans l’équation ? Préciser son unité. Comparer cette valeur à l’indication notée sur le conducteur ohmique.</p><textarea id="qA1" aria-label="Réponse A1"></textarea></div>
+<div class="q"><p><b>A2.</b> Énoncer la loi d’Ohm, en précisant le nom et l’unité de chaque grandeur.</p><textarea id="qA2" aria-label="Réponse A2"></textarea></div>
+</div></section>
+
+<!-- ================= PARTIE B ================= -->
+<section id="partie-b" class="band" hidden><div class="wrap">
+<h2>B. Étude d’une diode électroluminescente (DEL)</h2>
+<p class="doc"><b>Document : la diode.</b> La diode est un dipôle non linéaire et polarisé. Elle ne laisse passer le courant que dans un seul sens, dit sens passant, à condition que la tension entre ses bornes soit supérieure à une tension seuil <i>U</i><sub>S</sub>. La DEL émet de la lumière uniquement si elle est dans le sens passant.</p>
+<div class="bench">
+ <div class="panel circ">
+  <svg viewBox="0 0 520 370" role="img" aria-label="Montage : générateur, ampèremètre, DEL, conducteur ohmique de 220 ohms en série, voltmètre aux bornes de la DEL">
+   <defs><radialGradient id="glow"><stop offset="0" stop-color="#ff3b4f" stop-opacity=".9"/><stop offset=".45" stop-color="#ff3b4f" stop-opacity=".35"/><stop offset="1" stop-color="#ff3b4f" stop-opacity="0"/></radialGradient></defs>
+   <circle id="ledGlow" cx="260" cy="220" r="70" fill="url(#glow)" opacity="0"/>
+   <path id="flowB" class="flow" d="M288 50H440V220H80V50H232"/>
+   <path class="w" d="M80 50H232M288 50H440V102M440 154V220H284M236 220H80V170M80 100V50"/>
+   <path class="w" d="M130 220V320H234M286 320H390V220"/>
+   <circle cx="130" cy="220" r="4.5" fill="var(--wire)"/><circle cx="390" cy="220" r="4.5" fill="var(--wire)"/>
+   <circle class="comp" cx="260" cy="50" r="28"/><text x="260" y="57" text-anchor="middle" style="font-size:22px">G</text>
+   <text x="218" y="26">−</text><text x="294" y="26">+</text>
+   <circle class="comp" cx="440" cy="128" r="26"/><text x="440" y="135" text-anchor="middle" style="font-size:22px">A</text>
+   <text class="sm" x="452" y="98">mA</text><text class="sm" x="452" y="168">COM</text>
+   <rect class="comp" x="68" y="100" width="24" height="70"/><text x="38" y="141">R</text><text class="sm" x="100" y="190">220 Ω</text>
+   <g id="ledSym">
+    <path id="ledTri" d="M284 204V236L240 220Z" fill="var(--card)" stroke="var(--wire)" stroke-width="2.5"/>
+    <path id="ledBar" d="M238 202V238" stroke="var(--wire)" stroke-width="3"/>
+    <path d="M262 196l10 -18M276 196l10 -18" class="arr" style="stroke-width:2"/><path class="arrt" d="M268 178l8-6 0 10zM282 178l8-6 0 10z"/>
+   </g>
+   <circle class="comp" cx="260" cy="320" r="26"/><text x="260" y="327" text-anchor="middle" style="font-size:22px">V</text>
+   <text class="sm" x="296" y="352">V</text><text class="sm" x="194" y="352">COM</text>
+     <g id="arrB" style="display:none">
+    <path class="arr" d="M440 172V200"/><path class="arrt" d="M432 198L440 212L448 198Z"/><text x="452" y="196" style="fill:var(--red)">I</text>
+    <path class="arr" d="M220 98H288"/><path class="arrt" d="M286 90L300 98L286 106Z"/><text x="260" y="120" text-anchor="middle" style="fill:var(--red)">U<tspan dy="4" style="font-size:11px">G</tspan></text>
+    <path class="arr" d="M112 103V153"/><path class="arrt" d="M104 151L112 165L120 151Z"/><text x="124" y="139" style="fill:var(--red)">U<tspan dy="4" style="font-size:11px">R</tspan></text>
+    <path class="arr" d="M222 160H298"/><path class="arrt" d="M296 152L310 160L296 168Z"/><text x="260" y="148" text-anchor="middle" style="fill:var(--red)">U</text>
+   </g>
+  </svg>
+  <div class="row"><button id="revB" aria-pressed="false">Inverser le sens de la DEL</button><button id="arrBBtn" aria-pressed="false">Afficher le fléchage de I et des tensions</button><button class="flowBtn" aria-pressed="false">Masquer le déplacement du courant</button></div>
+  <p class="tip"><i>U</i> : tension aux bornes de la DEL ; <i>U</i><sub>R</sub> : aux bornes du conducteur ohmique ; <i>U</i><sub>G</sub> : aux bornes du générateur.</p>
+  <p class="status" id="ledState">DEL éteinte.</p>
+ </div>
+ <div>
+  <div class="meters">
+   <div class="dmm"><b>Voltmètre (DEL) <span>⎓ 20 V</span></b><div class="lcd" id="vB">0.00<small>V</small></div></div>
+   <div class="dmm"><b>Ampèremètre <span>⎓ 200 mA</span></b><div class="lcd" id="iB">0.00<small>mA</small></div></div>
+  </div>
+  <div class="ctrl panel" style="margin-top:12px">
+   <label for="eB">Tension du générateur : <span class="big" id="eBv">0,0 V</span></label>
+   <input type="range" id="eB" min="0" max="6" step="0.05" value="0">
+   <div class="row"><button class="pri" id="recB">Relever la mesure</button><button id="undoB">Effacer la dernière</button></div>
+   <p class="tip">Resserre les mesures autour de l’allumage de la DEL. Ne pas dépasser <i>I</i> = 20 mA.</p>
+   <p class="status" id="stB"></p>
+  </div>
+ </div>
+</div>
+
+<h3>Tableau 2</h3>
+<div class="scroll"><table id="tabB"></table></div>
+<p style="margin:14px 0 0"><b>Branchement inversé</b> – observations :</p>
+<ul class="obs" id="obsB"><li>Aucune mesure en branchement inversé pour l’instant : inverse la DEL puis relève 2 ou 3 mesures.</li></ul>
+
+<div class="two">
+ <div class="panel">
+  <h3 style="margin-top:0" class="ttlB">Tracé de <i>I</i> en fonction de <i>U</i></h3>
+  <div class="seg axB" style="margin:4px 0 2px"><button data-a="IU" aria-pressed="true">I = f(U)</button><button data-a="UI" aria-pressed="false">U = f(I)</button></div>
+  <p class="tip" id="noteB" hidden>Affichage U = f(I) pour comparer avec le conducteur ohmique. La modélisation et les barres rouges se font en affichage I = f(U).</p>
+  <div class="fig" id="figB"><svg id="svgB"></svg></div>
+  <label for="bL" class="tip">Barre rouge gauche : <span id="bLv"></span></label><input type="range" id="bL" min="0" max="3" step="0.01" value="1.85">
+  <label for="bR" class="tip">Barre rouge droite : <span id="bRv"></span></label><input type="range" id="bR" min="0" max="3" step="0.01" value="3">
+ </div>
+ <div class="panel">
+  <h3 style="margin-top:0">Modélisation</h3>
+  <p class="tip" style="margin-top:0">Encadre <b>uniquement les points où la DEL est allumée</b> (<i>U</i> &gt; <i>U</i><sub>S</sub>) avec les deux barres rouges, puis calcule le modèle affine <i>I</i> = <i>a</i> × <i>U</i> + <i>b</i> (<i>I</i> en A, <i>U</i> en V).</p>
+  <div class="row"><button class="pri" id="fitB">Calculer le modèle affine</button><button id="barsB" aria-pressed="true" class="on">Masquer les barres</button></div>
+  <div class="model" id="eqB">I = … </div>
+ </div>
+</div>
+
+<h3>Questions</h3>
+<div class="q"><p><b>B1.</b> <i>Avant d’atteindre la tension de seuil U<sub>S</sub>, la diode se comporte comme un interrupteur ouvert</i> : justifier. Déterminer la valeur de <i>U</i><sub>S</sub>.</p><textarea id="qB1" aria-label="Réponse B1"></textarea></div>
+<div class="q"><p><b>B2.</b> <i>Au-delà de U<sub>S</sub>, la diode se comporte comme un conducteur ohmique de résistance peu élevée</i> : justifier en utilisant la caractéristique, par analogie avec celle d’un conducteur ohmique.</p><textarea id="qB2" aria-label="Réponse B2"></textarea></div>
+<div class="q"><p><b>B3.</b> Le modèle obtenu au-delà de <i>U</i><sub>S</sub> est de la forme <i>I</i> = <i>a</i> × <i>U</i> + <i>b</i>. Calculer 1/<i>a</i>, qui s’apparente à la résistance de la DEL passante, et la comparer à <i>R</i> = 220 Ω.</p><textarea id="qB3" aria-label="Réponse B3"></textarea></div>
+<div class="q"><p><b>B4.</b> Quel est le rôle du conducteur ohmique de résistance <i>R</i> = 220 Ω placé en série avec la DEL ?</p><textarea id="qB4" aria-label="Réponse B4"></textarea></div>
+</div></section>
+
+<!-- ================= CONCLUSION ================= -->
+<section id="conclusion" class="band" hidden><div class="wrap">
+<h2>C. Conclusion</h2>
+<p class="lead">Comparer les deux caractéristiques obtenues : lequel des deux dipôles est linéaire ? Lequel est polarisé ? Justifier à l’aide des courbes et des mesures en branchement inversé.</p>
+<div class="cmp">
+ <div class="panel"><h3 style="margin-top:0">Conducteur ohmique : <i>U</i><sub>AB</sub> = f(<i>I</i>)</h3><div class="fig mini"><svg id="svgCA"></svg></div><div class="model" id="eqCA"></div></div>
+ <div class="panel"><h3 style="margin-top:0" class="ttlB">DEL : <i>I</i> = f(<i>U</i>)</h3><div class="seg axB" style="margin:4px 0 2px"><button data-a="IU" aria-pressed="true">I = f(U)</button><button data-a="UI" aria-pressed="false">U = f(I)</button></div><div class="fig mini"><svg id="svgCB"></svg></div><div class="model" id="eqCB"></div></div>
+</div>
+<p class="tip">Astuce : passe la DEL en affichage <i>U</i> = f(<i>I</i>) pour la comparer avec le conducteur ohmique avec les mêmes axes.</p>
+<div class="q" style="margin-top:16px"><textarea id="qC" aria-label="Conclusion"></textarea></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Simulation : les valeurs « mesurées » sont calculées à partir d’un modèle réaliste (petites imprécisions incluses), elles ne remplacent pas les mesures du jour en salle de TP.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fr=(x,d)=>x.toFixed(d).replace('.',',').replace('-','−');
+const noise=(x,p)=>x*(1+(Math.random()*2-1)*p);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- navigation ---------- */
+const views=['partie-a','partie-b','conclusion'];
+function route(){const h=location.hash.slice(1);const v=views.includes(h)?h:'partie-a';
+ views.forEach(x=>$(x).hidden=x!==v);
+ document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));
+ requestAnimationFrame(drawAll);}
+addEventListener('hashchange',route);
+
+/* ---------- graph ---------- */
+function nice(r){const e=Math.pow(10,Math.floor(Math.log10(r)));const f=r/e;return (f<1.5?1:f<3?2:f<7?5:10)*e;}
+function plot(svg,o){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const sm=W<420,m={l:sm?44:56,r:14,t:16,b:sm?40:46};
+ const xs=o.pts.map(p=>p.x),ys=o.pts.map(p=>p.y);
+ let x0=Math.min(0,...xs,o.xmin??0),x1=Math.max(o.xmax||1,...xs),y0=Math.min(0,...ys),y1=Math.max(o.ymax||1,...ys);
+ const sx=nice((x1-x0)/(sm?4:7)),sy=nice((y1-y0)/6);
+ x0=Math.floor(x0/sx)*sx;x1=Math.ceil(x1/sx)*sx;y0=Math.floor(y0/sy)*sy;y1=Math.ceil(y1*1.04/sy)*sy;
+ const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+ let s='';
+ for(let v=x0;v<=x1+1e-9;v+=sx)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-m.b+17}" text-anchor="middle">${fr(+v.toFixed(6),sx<1?(sx<.1?2:1):0)}</text>`;
+ for(let v=y0;v<=y1+1e-9;v+=sy)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${fr(+v.toFixed(6),sy<1?(sy<.1?2:1):0)}</text>`;
+ s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ s+=`<text x="${W-m.r}" y="${H-6}" text-anchor="end" style="fill:var(--ink);font-weight:600">${o.xl}</text><text x="${m.l+6}" y="${m.t+12}" style="fill:var(--ink);font-weight:600">${o.yl}</text>`;
+ if(o.bars)o.bars.forEach(b=>{const bx=Math.min(Math.max(X(b),m.l),W-m.r);s+=`<line x1="${bx}" x2="${bx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--red)" stroke-width="2.5"/>`});
+ if(o.line){const [a,b]=o.line;const u0=o.lineFrom??x0,u1=o.lineTo??x1;s+=`<line x1="${X(u0)}" y1="${Y(a*u0+b)}" x2="${X(u1)}" y2="${Y(a*u1+b)}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/>`;}
+ o.pts.forEach(p=>{const px=X(p.x),py=Y(p.y);s+=`<path d="M${px-6} ${py}H${px+6}M${px} ${py-6}V${py+6}" stroke="var(--ink)" stroke-width="2"/>`});
+ if(!o.pts.length)s+=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Aucune mesure pour l’instant</text>`;
+ svg.innerHTML=s;}
+function lsq(pts,aff){const n=pts.length;if(n<2)return null;
+ if(!aff){const sxy=pts.reduce((s,p)=>s+p.x*p.y,0),sxx=pts.reduce((s,p)=>s+p.x*p.x,0);return sxx?[sxy/sxx,0]:null;}
+ const mx=pts.reduce((s,p)=>s+p.x,0)/n,my=pts.reduce((s,p)=>s+p.y,0)/n;let num=0,den=0;pts.forEach(p=>{num+=(p.x-mx)*(p.y-my);den+=(p.x-mx)**2});
+ if(!den)return null;const a=num/den;return [a,my-a*mx];}
+const sci=x=>{if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return fr(x,Math.max(0,3-e-1));return fr(x/10**e,3)+'×10<sup>'+String(e).replace('-','−')+'</sup>';};
+
+/* ---------- current animation ---------- */
+let offA=0,offB=0,curA=0,curB=0,last=performance.now();
+function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!reduce){offA-=curA*6*dt;offB-=curB*14*dt;$('flowA').style.strokeDashoffset=offA;$('flowB').style.strokeDashoffset=offB;}
+ requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+
+/* ================= PARTIE A ================= */
+const RA=326.4,rG=1.6,gens=[3,4.5,6,7.5,9,12];let EA=0,meas={u:0,i:0};
+const ptsA=[{u:0,i:0}];let modA='lin',fitA=null;
+$('genA').innerHTML=['Arrêt',...gens.map(g=>fr(g,g%1?1:0)+' V')].map((l,k)=>`<button data-e="${k?gens[k-1]:0}" aria-pressed="${k===0}">${l}</button>`).join('');
+$('genA').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ EA=+b.dataset.e;$('genA').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));updA();});
+function updA(){
+ const u=EA?noise(EA*RA/(RA+rG),.004):0,i=EA?noise(u/RA*1000,.004):0;meas={u,i};
+ $('vA').innerHTML=fr(u,2)+'<small>V</small>';$('iA').innerHTML=fr(i,2)+'<small>mA</small>';
+ curA=i;$('flowA').style.opacity=EA?1:0;
+ $('recA').disabled=!EA;
+ $('stA').textContent=EA?`Générateur réglé sur ${fr(EA,1)} V : le courant circule de la borne + vers la borne −.`:'Générateur à l’arrêt : aucun courant ne circule.';}
+function tabA(){
+ const cols=Array.from({length:10},(_,k)=>ptsA[k]);
+ $('tabA').innerHTML=`<tr><th><i>U</i><sub>AB</sub> (V)</th>${cols.map((p,k)=>`<td class="${k===ptsA.length-1&&k?'new':''}">${p?fr(p.u,2):''}</td>`).join('')}</tr><tr><th><i>I</i> (mA)</th>${cols.map((p,k)=>`<td class="${k===ptsA.length-1&&k?'new':''}">${p?fr(p.i,2):''}</td>`).join('')}</tr>`;
+ $('recA').title=ptsA.length>=10?'Tableau plein':'';drawAll();}
+$('recA').onclick=()=>{if(ptsA.length>=10){$('stA').innerHTML='<span class="warn">Tableau 1 plein : efface une mesure pour en ajouter une autre.</span>';return;}
+ if(ptsA.some(p=>Math.abs(p.u-meas.u)<.05)){$('stA').textContent='Cette tension a déjà été relevée : choisis un autre réglage.';return;}
+ ptsA.push({...meas});ptsA.sort((a,b)=>a.u-b.u);fitA=null;tabA();updEqA();markDirty();};
+$('undoA').onclick=()=>{if(ptsA.length>1){ptsA.pop();fitA=null;tabA();updEqA();markDirty();}};
+$('arrABtn').onclick=e=>{const on=$('arrA').style.display==='none';$('arrA').style.display=on?'':'none';e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.classList.toggle('on',on);};
+$('arrBBtn').onclick=e=>{const on=$('arrB').style.display==='none';$('arrB').style.display=on?'':'none';e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.classList.toggle('on',on);};
+$('modA').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modA=b.dataset.m;$('modA').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(fitA)markDirty();fitA=null;updEqA();drawAll();});
+$('fitA').onclick=()=>{if(ptsA.length<3){$('eqA').innerHTML='Il faut au moins 3 mesures pour modéliser.';return;}
+ fitA=lsq(ptsA.map(p=>({x:p.i/1000,y:p.u})),modA==='aff');updEqA();drawAll();markDirty();};
+function updEqA(){
+ if(!fitA){$('eqA').innerHTML='U<sub>AB</sub> = … (calcule le modèle)';return;}
+ const [a,b]=fitA;
+ $('eqA').innerHTML=`U<sub>AB</sub> = <span>${fr(a,1)}</span> × I`+(modA==='aff'?` ${b<0?'−':'+'} ${fr(Math.abs(b),3)}`:'');}
+
+/* ================= PARTIE B ================= */
+const RB=220,Us=1.80,Rd=17.5,wd=.028;let EB=0,rev=false,mB={u:0,i:0};
+const ptsB=[],obs=[];let fitB=null,showBars=true,axB='IU';
+document.querySelectorAll('.axB').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;axB=b.dataset.a;
+ document.querySelectorAll('.axB button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===axB));
+ const ui=axB==='UI';document.querySelectorAll('.ttlB').forEach((h,k)=>h.innerHTML=(k?'DEL : ':'Tracé de ')+(ui?(k?'<i>U</i> = f(<i>I</i>)':'<i>U</i> en fonction de <i>I</i>'):(k?'<i>I</i> = f(<i>U</i>)':'<i>I</i> en fonction de <i>U</i>')));
+ $('noteB').hidden=!ui;['bL','bR'].forEach(id=>{$(id).disabled=ui});drawAll();}));
+function setBars(v){showBars=v;const b=$('barsB');b.textContent=v?'Masquer les barres':'Afficher les barres';b.setAttribute('aria-pressed',v);b.classList.toggle('on',v);drawAll();}
+$('barsB').onclick=()=>setBars(!showBars);
+const Iled=u=>wd/Rd*Math.log1p(Math.exp((u-Us)/wd)); // A
+function solve(E){let lo=0,hi=E;for(let k=0;k<60;k++){const m=(lo+hi)/2;(E-m-RB*Iled(m)>0)?lo=m:hi=m;}return lo;}
+function updB(){
+ let u,i;
+ if(rev){u=EB?noise(EB,.003):0;i=0;}
+ else{const U=solve(EB);i=Iled(U)*1000;u=EB?noise(U,.002):0;i=i>.005?noise(i,.005):0;}
+ mB={u,i};
+ $('eBv').textContent=fr(EB,2)+' V';
+ $('vB').innerHTML=fr(u,2)+'<small>V</small>';$('iB').innerHTML=fr(i,2)+'<small>mA</small>';
+ curB=i;$('flowB').style.opacity=i>.05?1:0;
+ const g=rev?0:Math.min(1,i/10);$('ledGlow').setAttribute('opacity',g);
+ $('ledTri').setAttribute('fill',g>.05?`rgba(255,59,79,${.3+.7*g})`:'var(--card)');
+ $('ledState').innerHTML=rev?'DEL en <b>sens bloquant</b> : aucun courant, elle reste éteinte.':(i>.3?`DEL <b>allumée</b> (sens passant), I = ${fr(i,2)} mA.`:'DEL éteinte : la tension à ses bornes est inférieure à la tension seuil.');
+ $('stB').innerHTML=i>20?'<span class="warn">Attention : I dépasse 20 mA !</span>':'';}
+$('eB').oninput=e=>{EB=+e.target.value;updB();};
+$('revB').onclick=e=>{rev=!rev;e.currentTarget.setAttribute('aria-pressed',rev);e.currentTarget.classList.toggle('on',rev);
+ $('ledSym').setAttribute('transform',rev?'rotate(180 260 220)':'');updB();};
+function tabB(){
+ const n=Math.max(10,ptsB.length);const cols=Array.from({length:n},(_,k)=>ptsB[k]);
+ $('tabB').innerHTML=`<tr><th><i>U</i> (V)</th>${cols.map(p=>`<td>${p?fr(p.u,2):''}</td>`).join('')}</tr><tr><th><i>I</i> (mA)</th>${cols.map(p=>`<td>${p?fr(p.i,2):''}</td>`).join('')}</tr>`;
+ $('obsB').innerHTML=obs.length?obs.map(o=>`<li>${o}</li>`).join(''):'<li>Aucune mesure en branchement inversé pour l’instant : inverse la DEL puis relève 2 ou 3 mesures.</li>';
+ const mx=Math.max(3,...ptsB.map(p=>p.u));['bL','bR'].forEach(id=>$(id).max=mx.toFixed(2));drawAll();}
+$('recB').onclick=()=>{
+ if(rev){if(!EB){$('stB').textContent='Règle d’abord une tension non nulle.';return;}
+  obs.push(`Générateur à ${fr(EB,2)} V : voltmètre ${fr(mB.u,2)} V, ampèremètre ${fr(mB.i,2)} mA, DEL éteinte.`);tabB();markDirty();return;}
+ if(ptsB.some(p=>Math.abs(p.u-mB.u)<.004)){$('stB').textContent='Mesure déjà relevée : modifie la tension du générateur.';return;}
+ ptsB.push({...mB});ptsB.sort((a,b)=>a.u-b.u);fitB=null;updEqB();tabB();markDirty();};
+$('undoB').onclick=()=>{if(!ptsB.length)return;ptsB.pop();fitB=null;updEqB();tabB();markDirty();};
+['bL','bR'].forEach(id=>$(id).oninput=()=>{if(fitB)markDirty();fitB=null;updEqB();setBars(true);});
+$('fitB').onclick=()=>{const L=Math.min(+$('bL').value,+$('bR').value),R=Math.max(+$('bL').value,+$('bR').value);
+ const sel=ptsB.filter(p=>p.u>=L&&p.u<=R);if(sel.length<2){$('eqB').innerHTML='Il faut au moins 2 points entre les barres rouges.';return;}
+ fitB=lsq(sel.map(p=>({x:p.u,y:p.i/1000})),true);fitB.L=L;fitB.R=R;fitB.n=sel.length;fitB.off=sel.some(p=>p.i<.5);updEqB();setBars(false);markDirty();};
+function updEqB(){
+ if(!fitB){$('eqB').innerHTML='I = … (place les barres puis calcule)';return;}
+ const [a,b]=fitB;
+ $('eqB').innerHTML=`I = <span>${sci(a)}</span> × U ${b<0?'−':'+'} ${sci(Math.abs(b))}<div class="tip" style="margin-top:4px">(I en A, U en V)</div>`+(fitB.off?'<div class="tip warn">Des points où la DEL est éteinte sont inclus : resserre les barres.</div>':'');}
+
+/* ---------- draw ---------- */
+function drawAll(){
+ const pA=ptsA.map(p=>({x:p.i,y:p.u})),lA=fitA?[fitA[0]/1000,fitA[1]]:null;
+ const pB=ptsB.map(p=>({x:p.u,y:p.i}));const L=+$('bL').value,R=+$('bR').value;
+ $('bLv').textContent=fr(L,2)+' V';$('bRv').textContent=fr(R,2)+' V';
+ const lB=fitB?[fitB[0]*1000,fitB[1]*1000]:null;
+ if(!$('partie-a').hidden)plot($('svgA'),{pts:pA,xl:'I (mA)',yl:'UAB (V)',xmax:40,ymax:12,line:lA,lineFrom:0});
+ const ui=axB==='UI',pBu=ptsB.map(p=>({x:p.i,y:p.u}));
+ let oB;
+ if(!ui)oB={pts:pB,xl:'U (V)',yl:'I (mA)',xmax:3,ymax:20,bars:showBars?[L,R]:null,line:lB,lineFrom:fitB?fitB.L-.05:0,lineTo:fitB?fitB.R+.05:0};
+ else{const im=Math.max(1,...ptsB.map(p=>p.i));oB={pts:pBu,xl:'I (mA)',yl:'U (V)',xmax:20,ymax:3,line:lB?[1/lB[0],-lB[1]/lB[0]]:null,lineFrom:0,lineTo:im*1.05};}
+ if(!$('partie-b').hidden)plot($('svgB'),oB);
+ $('eqCA').innerHTML=fitA?`U<sub>AB</sub> = <span>${fr(fitA[0],1)}</span> × I`+(modA==='aff'?` ${fitA[1]<0?'−':'+'} ${fr(Math.abs(fitA[1]),3)}`:''):'Modèle non calculé (partie A)';
+ $('eqCB').innerHTML=fitB?`I = <span>${sci(fitB[0])}</span> × U ${fitB[1]<0?'−':'+'} ${sci(Math.abs(fitB[1]))}<div class="tip" style="margin-top:4px">pour U &gt; U<sub>S</sub> (I en A, U en V)</div>`:'Modèle non calculé (partie B)';
+ if(!$('conclusion').hidden){plot($('svgCA'),{pts:pA,xl:'I (mA)',yl:'UAB (V)',xmax:40,ymax:12,line:lA,lineFrom:0});plot($('svgCB'),ui?{pts:pBu,xl:'I (mA)',yl:'U (V)',xmax:20,ymax:3}:{pts:pB,xl:'U (V)',yl:'I (mA)',xmax:3,ymax:20});}}
+const ro=new ResizeObserver(()=>drawAll());['svgA','svgB','svgCA','svgCB'].forEach(id=>ro.observe($(id)));
+
+/* ---------- courant affiché ou masqué ---------- */
+document.querySelectorAll('.flowBtn').forEach(b=>b.onclick=()=>{const off=document.body.classList.toggle('noflow');
+ document.querySelectorAll('.flowBtn').forEach(x=>{x.textContent=off?'Afficher le déplacement du courant':'Masquer le déplacement du courant';x.setAttribute('aria-pressed',off);x.classList.toggle('on',off);});});
+
+/* ---------- enregistrement, import, effacement ---------- */
+const TP_ID='tp2-caracteristiques_dipoles', TP_VERSION=1;
+const num=v=>typeof v==='number'&&isFinite(v);
+const points=v=>(Array.isArray(v)?v:[]).filter(p=>p&&num(p.u)&&num(p.i)).map(p=>({u:p.u,i:p.i}));
+const DATA=[
+ {id:'tableau1',intitule:'Tableau 1 : mesures (U en V, I en mA)',
+  get:()=>ptsA.length>1?ptsA.map(p=>({u:p.u,i:p.i})):'',
+  set:v=>{const l=points(v).slice(0,10);ptsA.length=0;ptsA.push(...(l.length?l:[{u:0,i:0}]));tabA();}},
+ {id:'modele_ohmique',intitule:'Modèle du conducteur ohmique',
+  get:()=>fitA?{type:modA,a:fitA[0],b:fitA[1]}:'',
+  set:v=>{const ok=v&&num(v.a)&&num(v.b);modA=ok&&v.type==='aff'?'aff':'lin';fitA=ok?[v.a,v.b]:null;
+   $('modA').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===modA));updEqA();drawAll();}},
+ {id:'tableau2',intitule:'Tableau 2 : mesures (U en V, I en mA)',
+  get:()=>ptsB.length?ptsB.map(p=>({u:p.u,i:p.i})):'',
+  set:v=>{ptsB.length=0;ptsB.push(...points(v));tabB();}},
+ {id:'observations_inverse',intitule:'Branchement inversé : observations',
+  get:()=>obs.length?obs.slice():'',
+  set:v=>{obs.length=0;if(Array.isArray(v))obs.push(...v.filter(o=>typeof o==='string').map(o=>o.replace(/[<>&]/g,'')));tabB();}},
+ {id:'modele_del',intitule:'Modèle de la DEL (I en A, U en V)',
+  get:()=>fitB?{a:fitB[0],b:fitB[1],barre_gauche:fitB.L,barre_droite:fitB.R,points:fitB.n,eteinte:fitB.off}:'',
+  set:v=>{const ok=v&&[v.a,v.b,v.barre_gauche,v.barre_droite].every(num);fitB=ok?[v.a,v.b]:null;
+   if(ok){fitB.L=v.barre_gauche;fitB.R=v.barre_droite;fitB.n=v.points;fitB.off=!!v.eteinte;}
+   $('bL').value=ok?fitB.L:1.85;$('bR').value=ok?fitB.R:3;updEqB();setBars(!ok);}}
+];
+const TEXTAREAS=['qA1','qA2','qB1','qB2','qB3','qB4','qC'];
+const fieldList=()=>[...DATA.map(d=>({id:d.id,intitule:d.intitule,el:d})),
+ ...TEXTAREAS.map(id=>{const el=$(id);return {id,el,intitule:id==='qC'?'Conclusion':el.previousElementSibling.textContent.replace(/\s+/g,' ').trim()};})];
+const readField=el=>el.get?el.get():el.value;
+const writeField=(el,v)=>{if(el.set)el.set(v);else el.value=v==null?'':String(v);};
+const hasAnswers=()=>fieldList().some(f=>readField(f.el)!=='');
+
+function askConfirm(msg, okLabel) {
+  return new Promise(res => {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+    o.innerHTML = '<div role="alertdialog" aria-modal="true" style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:420px;font-size:15px;line-height:1.45"><p style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-r="0">Annuler</button><button type="button" data-r="1" class="primary"></button></div></div>';
+    o.querySelector('p').textContent = msg; o.querySelector('[data-r="1"]').textContent = okLabel;
+    const end = v => { document.removeEventListener('keydown', onKey, true); o.remove(); res(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); end(false); } };
+    o.addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) end(b.dataset.r === '1'); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(o); o.querySelector('[data-r="0"]').focus();
+  });
+}
+
+// Date et heure d'Europe/Paris, au format ISO 8601 avec décalage horaire
+function parisNow() {
+  const now = new Date();
+  const f = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(now).map(x => [x.type, x.value]));
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  const off = Math.round((asUTC - Math.floor(now.getTime() / 1000) * 1000) / 60000);
+  const a = Math.abs(off), pad = n => String(n).padStart(2, '0');
+  return { iso: `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${off < 0 ? '-' : '+'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`, jour: `${p.year}-${p.month}-${p.day}`, hm: p.hour + p.minute };
+}
+
+// Avertissement avant de quitter : indicateur + avertissement du navigateur tant que des réponses ne sont pas enregistrées
+let dirty = false;
+const markDirty = () => { dirty = true; document.getElementById('etat').textContent = '⚠ Modifications non enregistrées'; document.getElementById('saveState').textContent = ''; };
+const setClean = () => { dirty = false; document.getElementById('etat').textContent = ''; };
+document.addEventListener('input', e => { const t = e.target; if (t && t.matches && t.matches('input,textarea,select') && (t.id === 'poste' || t.id === 'num-tp' || fieldList().some(f => f.el === t))) markDirty(); });
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+function setupSave() {
+  const st = document.getElementById('saveState');
+  const poste = document.getElementById('poste'), numTp = document.getElementById('num-tp');
+  const say = (html, warn) => { st.className = warn ? 'warn' : ''; st.innerHTML = html; };
+  // Numéro de poste : un nombre suivi éventuellement d'une lettre, 4 caractères maximum, en majuscules
+  const bandeau = document.getElementById('bandeau');
+  const cacher = () => { bandeau.classList.remove('on'); poste.classList.remove('manquant'); };
+  document.getElementById('bandeauFermer').onclick = cacher;
+  poste.addEventListener('input', () => { poste.value = poste.value.toUpperCase().replace(/[^0-9A-Z]/g, '').match(/^(\d+[A-Z]?)?/)[0].slice(0, 4); if (poste.value) cacher(); });
+  const PICK = { id: 'tp-physique', startIn: 'documents', types: [{ description: 'Réponses du TP (JSON)', accept: { 'application/json': ['.json'] } }] };
+
+  document.getElementById('saveFile').onclick = async () => {
+    const pn = poste.value.trim();
+    if (!pn) { say(''); bandeau.classList.add('on'); poste.classList.add('manquant'); poste.focus({ preventScroll: true }); return; }
+    cacher();
+    const t = parisNow(), tp = numTp.value.trim();
+    const data = { identifiant_tp: TP_ID, version: TP_VERSION, numero_tp: tp, numero_poste: pn, date_heure: t.iso,
+      reponses: fieldList().map(f => ({ id: f.id, intitule: f.intitule, reponse: readField(f.el) })) };
+    const tpSeg = tp.replace(/[^A-Za-z0-9-]+/g, '');
+    const fname = `${tpSeg ? 'TP_' + tpSeg + '_' : ''}poste${pn}_${t.jour}_${t.hm}.json`;
+    const text = JSON.stringify(data, null, 2);
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker(Object.assign({ suggestedName: fname }, PICK));
+        const w = await h.createWritable(); await w.write(text); await w.close();
+        setClean();
+        say('✓ Enregistré dans le fichier « ' + h.name + ' ».'); return;
+      } catch (e) {
+        if (e.name === 'AbortError') { say('Enregistrement annulé.'); return; }
+        console.warn(e); // sinon : téléchargement classique ci-dessous
+      }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = fname;
+    document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
+    setClean();
+    say('✓ Fichier « ' + fname + ' » téléchargé (dossier de téléchargements du navigateur).');
+  };
+
+  const loadFile = async f => {
+    let d; try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !Array.isArray(d.reponses)) { say('Ce fichier n’est pas un fichier de réponses de ce TP : import refusé.', true); return; }
+    if (d.identifiant_tp !== TP_ID) { say('Ce fichier a été enregistré dans un autre TP : import refusé.', true); return; }
+    if (d.version !== TP_VERSION) { say('Ce fichier a été enregistré avec une autre version de ce TP : import refusé.', true); return; }
+    if (hasAnswers() && !(await askConfirm('Des réponses sont déjà saisies. Importer ce fichier va les remplacer. Continuer ?', 'Importer'))) { say('Import annulé : vos réponses n’ont pas été modifiées.'); return; }
+    const map = new Map(d.reponses.map(r => [r.id, r.reponse]));
+    fieldList().forEach(x => writeField(x.el, map.get(x.id)));
+    setClean();
+    say('✓ Réponses du fichier « ' + f.name + ' » importées.');
+  };
+  const fi = document.getElementById('fileIn');
+  fi.onchange = () => { if (fi.files[0]) loadFile(fi.files[0]); fi.value = ''; };
+  document.getElementById('openFile').onclick = async () => {
+    if (window.showOpenFilePicker) {
+      try { const [h] = await window.showOpenFilePicker(PICK); return loadFile(await h.getFile()); }
+      catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+    }
+    fi.click();
+  };
+
+  document.getElementById('resetAll').onclick = async () => {
+    if (!(await askConfirm('Effacer toutes vos réponses ? Cette action est irréversible. Pensez à enregistrer avant.', 'Effacer'))) return;
+    fieldList().forEach(f => writeField(f.el, ''));
+    setClean();
+    say('Réponses effacées.');
+  };
+}
+setupSave();
+updA();tabA();updEqA();updB();tabB();updEqB();route();
+}
+</script>
+</body>
+</html>
